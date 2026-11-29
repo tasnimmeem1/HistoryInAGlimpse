@@ -8,7 +8,7 @@ A JavaFX desktop application for exploring history through timelines and animate
 - Save timeline records to an account and retrieve them later.
 - Generate and print historical reports.
 - Share stories and view them on a map.
-- Sign in as a guest, user, or administrator.
+- Sign in as a guest or user.
 - Load selected scene images, maps, and audio from private Supabase storage.
 
 ## Technology
