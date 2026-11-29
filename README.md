@@ -91,6 +91,7 @@ If you can't log in or register, read the message on the login form:
 - *Cannot reach the server*: start **AnimationBackendApplication** first and wait for "Started AnimationBackendApplication". Each of us runs our own backend.
 - *Supabase refused the backend's key*: check `SUPABASE_SECRET_KEY` in the Environment variables of the **AnimationBackendApplication** run configuration.
 - *The account table is missing* or *out of date*: run `sql/app_users.sql` in the Supabase SQL editor.
+- *Saving or loading saved history fails*: run `sql/app_users.sql` in the Supabase SQL editor, confirm `SUPABASE_SECRET_KEY` is set for **AnimationBackendApplication**, and restart that backend. The updated error message identifies whether Supabase rejected the key, could not find `saved_selections`, or could not be reached. Do not put the key in the JavaFX app or commit it to Git.
 - *Wrong username or password*: accounts are shared through Supabase, so register once and use the same login on every computer.
 
 ### Google sign-in

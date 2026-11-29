@@ -62,6 +62,7 @@ public final class SavedHistoryView extends StackPane {
     private Session.HistoricalRecord activeDetail;
 
     private boolean busy = false;
+    private boolean savedSelectionsLoadFailed;
 
     public SavedHistoryView() {
 
@@ -187,29 +188,48 @@ public final class SavedHistoryView extends StackPane {
         );
 
         Session.async(
-                () -> new Data(
-                        Session.listHistoricalRecords(),
-                        Session.listSavedSelections()
-                ),
+                this::loadData,
 
                 data -> {
 
-                    records = data.records();
+                    if (data.catalogError() == null) {
+                        records = data.records();
+                    }
 
-                    savedIds.clear();
-                    savedAt.clear();
+                    if (data.selectionError() == null) {
+                        savedSelectionsLoadFailed = false;
+                        savedIds.clear();
+                        savedAt.clear();
 
-                    data.selections().forEach(selection -> {
+                        data.selections().forEach(selection -> {
 
-                        savedIds.add(selection.recordId());
+                            savedIds.add(selection.recordId());
 
-                        savedAt.put(
-                                selection.recordId(),
-                                selection.savedAt()
-                        );
-                    });
+                            savedAt.put(
+                                    selection.recordId(),
+                                    selection.savedAt()
+                            );
+                        });
+                    } else {
+                        savedSelectionsLoadFailed = true;
+                    }
 
-                    status.setText("");
+                    String errors = String.join(" ",
+                            withErrorPrefix(
+                                    data.catalogError(),
+                                    "Could not load historical records"
+                            ),
+                            withErrorPrefix(
+                                    data.selectionError(),
+                                    "Could not load saved selections"
+                            )
+                    ).strip();
+
+                    if (errors.isBlank()) {
+                        status.setText("");
+                    } else {
+                        showError(status, errors);
+                    }
 
                     setBusy(false);
                     render();
@@ -219,10 +239,50 @@ public final class SavedHistoryView extends StackPane {
 
                     setBusy(false);
 
-                    showError(status, error);
+                    showError(status, "Could not save this record. Please try again.");
 
                     render();
                 }
+        );
+    }
+
+    private static String withErrorPrefix(String error, String prefix) {
+
+        if (error == null || error.isBlank()) {
+            return "";
+        }
+
+        return error.toLowerCase(Locale.ROOT)
+                .contains(prefix.toLowerCase(Locale.ROOT))
+                ? error
+                : prefix + ": " + error;
+    }
+
+    /** Load each source independently so a Supabase error does not hide the catalog. */
+    private Data loadData() {
+
+        List<Session.HistoricalRecord> loadedRecords = List.of();
+        List<Session.SavedSelection> selections = null;
+        String catalogError = null;
+        String selectionError = null;
+
+        try {
+            loadedRecords = Session.listHistoricalRecords();
+        } catch (RuntimeException error) {
+            catalogError = "Historical records are unavailable right now. Please try again later.";
+        }
+
+        try {
+            selections = Session.listSavedSelections();
+        } catch (RuntimeException error) {
+            selectionError = "Saved records are temporarily unavailable. Please try again.";
+        }
+
+        return new Data(
+                loadedRecords,
+                selections,
+                catalogError,
+                selectionError
         );
     }
 
@@ -304,6 +364,12 @@ public final class SavedHistoryView extends StackPane {
                         + "or could not be loaded.";
 
             } else if (SAVED.equals(selectedFilter)
+                    && savedSelectionsLoadFailed) {
+
+                message = "Saved records could not be retrieved. "
+                        + "Check the error message above and refresh.";
+
+            } else if (SAVED.equals(selectedFilter)
                     && savedIds.isEmpty()) {
 
                 message = "You have no saved records yet. "
@@ -345,11 +411,15 @@ public final class SavedHistoryView extends StackPane {
         boolean saved = savedIds.contains(record.id());
 
         Label bookmarkStatus = note(
-                saved ? "Bookmarked" : "Not bookmarked"
+                savedSelectionsLoadFailed
+                        ? "Bookmark status unavailable"
+                        : saved ? "Bookmarked" : "Not bookmarked"
         );
 
         bookmarkStatus.getStyleClass().add(
-                saved ? "form-notice" : "form-hint"
+                saved && !savedSelectionsLoadFailed
+                        ? "form-notice"
+                        : "form-hint"
         );
 
         Button detail = new Button("Details");
@@ -364,13 +434,16 @@ public final class SavedHistoryView extends StackPane {
 
         toggle.setOnAction(e -> toggleSaved(record));
 
+        Button print = new Button("Print");
+        print.setOnAction(e -> printRecord(record, status));
+
         VBox card = new VBox(
                 8,
                 title,
                 date,
                 bookmarkStatus,
                 description,
-                new HBox(8, detail, toggle)
+                new HBox(8, detail, toggle, print)
         );
 
         card.getStyleClass().add("form-card");
@@ -440,6 +513,9 @@ public final class SavedHistoryView extends StackPane {
 
         toggle.setOnAction(e -> toggleSaved(record));
 
+        Button print = new Button("Print");
+        print.setOnAction(e -> printRecord(record, detailStatus));
+
         // Detach the detail status label before rebuilding the page.
         if (detailStatus.getParent() instanceof VBox parent) {
             parent.getChildren().remove(detailStatus);
@@ -447,7 +523,7 @@ public final class SavedHistoryView extends StackPane {
 
         VBox page = new VBox(
                 16,
-                new HBox(8, back, toggle),
+                new HBox(8, back, toggle, print),
                 detailStatus,
                 card
         );
@@ -456,6 +532,25 @@ public final class SavedHistoryView extends StackPane {
         page.setMaxWidth(920);
 
         showPage(page);
+    }
+
+    private void printRecord(
+            Session.HistoricalRecord record,
+            Label message) {
+
+        String printableText = record.description();
+
+        if (record.source() != null && !record.source().isBlank()) {
+            printableText += "\n\nSource: " + record.source();
+        }
+
+        HistoryPrintSupport.print(
+                getScene() == null ? null : getScene().getWindow(),
+                record.title(),
+                record.date(),
+                printableText,
+                message::setText
+        );
     }
 
     // Return to the historical records and bookmarks.
@@ -532,6 +627,7 @@ public final class SavedHistoryView extends StackPane {
                     showNotice(status, result);
                     showNotice(detailStatus, result);
 
+                    savedSelectionsLoadFailed = false;
                     setBusy(false);
 
                     refreshCurrentView();
@@ -539,8 +635,8 @@ public final class SavedHistoryView extends StackPane {
 
                 error -> {
 
-                    showError(status, error);
-                    showError(detailStatus, error);
+            showError(status, "Could not save this record. Please try again.");
+            showError(detailStatus, "Could not save this record. Please try again.");
 
                     setBusy(false);
 
@@ -699,7 +795,8 @@ public final class SavedHistoryView extends StackPane {
 
     private record Data(
             List<Session.HistoricalRecord> records,
-            List<Session.SavedSelection> selections
-    ) {
+            List<Session.SavedSelection> selections,
+            String catalogError,
+            String selectionError) {
     }
 }

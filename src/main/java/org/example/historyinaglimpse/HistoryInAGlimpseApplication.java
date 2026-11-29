@@ -121,14 +121,14 @@ public class HistoryInAGlimpseApplication extends Application {
         stopAnimation();
         if (event.title().equals("Newton's Principia") || event.title().equals("Newton’s laws of motion")) {
             newtonView = new NewtonLawsView(this::showChart);
-            root.setTop(null);
+            root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(newtonView);
             return;
         }
         if (event.title().equals("Watt condenser patent")) {
             wattView = new WattCondenserView(this::showChart);
-            root.setTop(null);
+            root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(wattView);
             return;
@@ -136,7 +136,7 @@ public class HistoryInAGlimpseApplication extends Application {
         String modernId = BatchCatalog.id(event);
         if (!modernId.isBlank()) {
             modernView = new ModernBatchView(modernId, event.title(), this::showChart);
-            root.setTop(null);
+            root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(modernView);
             return;
@@ -155,8 +155,18 @@ public class HistoryInAGlimpseApplication extends Application {
         volume.setTooltip(new Tooltip("Scene sound volume"));
         Label heading = new Label(event.title());
         heading.setMaxWidth(230);
-        root.setTop(new ToolBar(button("← Back to chart", this::showChart), heading,
-                description, new Label("Volume"), volume));
+        ToolBar sceneToolbar = new ToolBar(
+                button("← Back to chart", this::showChart),
+                heading,
+                description,
+                new Label("Volume"),
+                volume
+        );
+
+        root.setTop(new VBox(
+                sceneToolbar,
+                historyActionToolbar(event)
+        ));
 
 
         // Historical information panel
@@ -276,6 +286,47 @@ public class HistoryInAGlimpseApplication extends Application {
         root.setCenter(split);
         root.setBottom(null);
         current.setActive(true);
+    }
+
+    /** Actions shared by every historical event detail page. */
+    private ToolBar historyActionToolbar(HistoricalEvent event) {
+
+        Label status = new Label();
+        status.setWrapText(true);
+        status.getStyleClass().add("form-hint");
+
+        Button save = HistoryActions.saveButton(
+                event.title(),
+                event.year(),
+                status
+        );
+
+        Button print = eventPrintButton(event, status);
+
+        return new ToolBar(save, print, status);
+    }
+
+    private Button eventPrintButton(HistoricalEvent event, Label status) {
+
+        Button print = new Button("Print");
+        print.setOnAction(action -> {
+
+            String printableText = event.description();
+
+            if (event.source() != null && !event.source().isBlank()) {
+                printableText += "\n\nSource: " + event.source();
+            }
+
+            HistoryPrintSupport.print(
+                    root.getScene() == null ? null : root.getScene().getWindow(),
+                    event.title(),
+                    event.date(),
+                    printableText,
+                    status::setText
+            );
+        });
+
+        return print;
     }
 
     private void showEventLibrary() {

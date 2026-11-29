@@ -31,6 +31,7 @@ public final class ReportsView extends StackPane {
     private final Button generate = new Button("Generate Report");
     private final Button exportPdf = new Button("Export PDF");
     private final Button exportTxt = new Button("Export TXT");
+    private final Button printReport = new Button("Print Report");
 
     public ReportsView(Runnable onBack) {
 
@@ -99,17 +100,27 @@ public final class ReportsView extends StackPane {
         // Export buttons
         exportPdf.setDisable(true);
         exportTxt.setDisable(true);
+        printReport.setDisable(true);
 
         exportPdf.setOnAction(e -> exportReport(true));
         exportTxt.setOnAction(e -> exportReport(false));
+        printReport.setOnAction(e -> HistoryPrintSupport.print(
+                getScene() == null ? null : getScene().getWindow(),
+                "Historical Report",
+                LocalDate.now().toString(),
+                preview.getText(),
+                status::setText
+        ));
 
         exportPdf.setMaxWidth(Double.MAX_VALUE);
         exportTxt.setMaxWidth(Double.MAX_VALUE);
+        printReport.setMaxWidth(Double.MAX_VALUE);
 
         HBox exportButtons = new HBox(
-                12, exportPdf, exportTxt
+                12, printReport, exportPdf, exportTxt
         );
 
+        HBox.setHgrow(printReport, Priority.ALWAYS);
         HBox.setHgrow(exportPdf, Priority.ALWAYS);
         HBox.setHgrow(exportTxt, Priority.ALWAYS);
 
@@ -161,6 +172,7 @@ public final class ReportsView extends StackPane {
 
                     exportPdf.setDisable(empty);
                     exportTxt.setDisable(empty);
+                    printReport.setDisable(empty);
                 }
         );
 

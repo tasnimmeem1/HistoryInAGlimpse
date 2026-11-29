@@ -10,6 +10,8 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Map;
@@ -43,8 +45,14 @@ public class SavedSelectionService {
                             user.username())
                     .retrieve().body(SELECTIONS);
             return rows == null ? List.of() : rows;
+        } catch (RestClientResponseException ex) {
+            throw supabaseError("load saved selections", ex);
+        } catch (ResourceAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Cannot reach Supabase. Check the backend internet connection and Supabase project URL.");
         } catch (RestClientException ex) {
-            throw databaseError("Could not load saved selections.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Could not load saved selections. Check the AnimationBackendApplication run console.");
         }
     }
 
@@ -60,10 +68,17 @@ public class SavedSelectionService {
                     .body(Map.of("username", user.username(), "record_id", recordId))
                     .retrieve().body(SELECTIONS);
             if (rows == null || rows.isEmpty())
-                throw databaseError("The selection was not saved.");
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "Supabase accepted the save request but returned no saved row. Check that sql/app_users.sql has been run.");
             return rows.get(0);
+        } catch (RestClientResponseException ex) {
+            throw supabaseError("save selection", ex);
+        } catch (ResourceAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Cannot reach Supabase. Check the backend internet connection and Supabase project URL.");
         } catch (RestClientException ex) {
-            throw databaseError("Could not save the selection.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Could not save the selection. Check the AnimationBackendApplication run console.");
         }
     }
 
@@ -79,12 +94,44 @@ public class SavedSelectionService {
                     .retrieve().body(SELECTIONS);
             if (rows == null || rows.isEmpty())
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Saved selection not found.");
+        } catch (RestClientResponseException ex) {
+            throw supabaseError("remove saved selection", ex);
+        } catch (ResourceAccessException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Cannot reach Supabase. Check the backend internet connection and Supabase project URL.");
         } catch (RestClientException ex) {
-            throw databaseError("Could not remove the saved selection.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Could not remove the saved selection. Check the AnimationBackendApplication run console.");
         }
     }
 
-    private static ResponseStatusException databaseError(String message) {
+    private static ResponseStatusException supabaseError(String operation, RestClientResponseException ex) {
+        int status = ex.getStatusCode().value();
+        String body = ex.getResponseBodyAsString();
+        String code = responseCode(body);
+        String message;
+
+        if (status == 401 || status == 403) {
+            message = "Supabase rejected the backend key while trying to " + operation
+                    + ". Set SUPABASE_SECRET_KEY to this project's secret key (or legacy service_role key) "
+                    + "in the AnimationBackendApplication run configuration.";
+        } else if (status == 404 || "PGRST205".equals(code) || "42P01".equals(code)) {
+            message = "Supabase could not find the saved_selections table. Run sql/app_users.sql "
+                    + "in this project's Supabase SQL Editor, then restart the backend.";
+        } else {
+            message = "Supabase returned HTTP " + status + " while trying to " + operation
+                    + (code == null ? ". Check sql/app_users.sql and the backend key." : " (" + code
+                    + "). Check sql/app_users.sql and the backend key.");
+        }
         return new ResponseStatusException(HttpStatus.BAD_GATEWAY, message);
+    }
+
+    /** Read only the public error code; never return the upstream response body or credentials. */
+    private static String responseCode(String body) {
+        if (body == null || body.isBlank()) return null;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("\\\"code\\\"\\s*:\\s*\\\"([A-Za-z0-9_-]{1,30})\\\"")
+                .matcher(body);
+        return matcher.find() ? matcher.group(1) : null;
     }
 }
