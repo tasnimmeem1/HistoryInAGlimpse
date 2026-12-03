@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -58,5 +59,33 @@ final class TimelineChartCoverageTest {
         for (HistoricalEvent event : EventCatalog.EVENTS)
             assertTrue(event.description() != null && !event.description().isBlank(),
                     "Missing historical description for " + event.title());
+    }
+
+    @Test
+    void standaloneHistoricalImagesAreAssignedToTheirEvents() {
+        Map<String, String> expectedImages = Map.of(
+                "Early Mesopotamian writing", "early-mesopotamian-writing.jpg",
+                "Laws of Hammurabi", "laws-of-hammurabi.jpg",
+                "European movable-type printing", "european-movable-type-printing.jpg",
+                "Human Genome Project completed", "human-genome-project-completed.jpg",
+                "Ghana gains independence", "guana-gains-independence.jpg");
+
+        for (Map.Entry<String, String> entry : expectedImages.entrySet()) {
+            HistoricalEvent event = EventCatalog.EVENTS.stream()
+                    .filter(candidate -> candidate.title().equals(entry.getKey()))
+                    .findFirst()
+                    .orElseThrow(() -> new AssertionError("Missing timeline event " + entry.getKey()));
+            assertTrue(event.illustrationSheet().equals(entry.getValue()),
+                    "Wrong scene image assigned to " + entry.getKey());
+        }
+    }
+
+    @Test
+    void everyAssignedSceneImageExists() {
+        for (HistoricalEvent event : EventCatalog.EVENTS) {
+            if (!event.illustrationSheet().isBlank())
+                assertTrue(getClass().getResource("/images/" + event.illustrationSheet()) != null,
+                        "Missing scene image for " + event.title() + ": " + event.illustrationSheet());
+        }
     }
 }

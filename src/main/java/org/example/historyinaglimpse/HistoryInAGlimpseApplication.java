@@ -226,6 +226,12 @@ public class HistoryInAGlimpseApplication extends Application {
                 VBox inscription = new VBox(28, name, note(event.date()));
                 inscription.setPadding(new Insets(48));
                 picture = new StackPane(inscription);
+            } else if (!event.illustrationSheet().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
+                ImageView art = new ImageView(asset(event.illustrationSheet()));
+                art.setPreserveRatio(true);
+                picture = new StackPane(art);
+                art.fitWidthProperty().bind(picture.widthProperty().subtract(40));
+                art.fitHeightProperty().bind(picture.heightProperty().subtract(40));
             } else {
                 Image atlas = asset(event.illustrationSheet());
                 int index = event.illustrationCell() >= 0 ? event.illustrationCell() : EventCatalog.EVENTS.indexOf(event);
