@@ -338,7 +338,7 @@ public class HistoryInAGlimpseApplication extends Application {
         Runnable update = () -> {
             entries.getChildren().clear();
             String query = search.getText().toLowerCase(java.util.Locale.ROOT).trim();
-            EventCatalog.EVENTS.stream().filter(TimelineSearch::included).filter(e -> (e.title() + " " + e.date() + " " + e.description()).toLowerCase(java.util.Locale.ROOT).contains(query))
+            EventCatalog.EVENTS.stream().filter(e -> (e.title() + " " + e.date() + " " + e.description()).toLowerCase(java.util.Locale.ROOT).contains(query))
                     .sorted(java.util.Comparator.comparingInt(HistoricalEvent::year)).forEach(event -> {
                         Button entry = button(event.title() + " • " + event.date(), () -> showEvent(event));
                         entry.setWrapText(true);

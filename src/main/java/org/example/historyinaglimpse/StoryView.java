@@ -256,8 +256,15 @@ public final class StoryView extends StackPane {
         });
         Button chooseImage = new Button("Choose historical picture…");
         chooseImage.setOnAction(e -> chooseImage());
+        VBox placeField = new VBox(4, new Label("Place name"), placeName);
+        VBox latitudeField = new VBox(4, new Label("Latitude (−90 to 90)"), latitude);
+        VBox longitudeField = new VBox(4, new Label("Longitude (−180 to 180)"), longitude);
+        HBox coordinates = new HBox(10, latitudeField, longitudeField);
+        HBox.setHgrow(latitudeField, javafx.scene.layout.Priority.ALWAYS);
+        HBox.setHgrow(longitudeField, javafx.scene.layout.Priority.ALWAYS);
         VBox card = new VBox(12, heading, hint, title, historicalDate, content, tags,
-                new Label("Optional map pin"), placeName, new HBox(10, latitude, longitude),
+                new Label("Optional map pin"), placeField,
+                new Label("Enter coordinates separately in decimal degrees."), coordinates,
                 new HBox(10, chooseImage, imageName), imagePreview, formMessage,
                 new HBox(10, save, cancel));
         card.getStyleClass().add("form-card");
@@ -291,7 +298,7 @@ public final class StoryView extends StackPane {
             return;
         }
         if ((lat == null) != (lon == null)) {
-            showError(formMessage, "Enter both coordinates for a map pin.");
+            showError(formMessage, "Enter latitude and longitude in their separate fields to add a map pin.");
             return;
         }
         if (lat != null && (lat < -90 || lat > 90 || lon < -180 || lon > 180)) {

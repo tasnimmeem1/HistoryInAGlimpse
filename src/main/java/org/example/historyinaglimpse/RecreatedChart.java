@@ -1,13 +1,17 @@
 package org.example.historyinaglimpse;
 
+import javafx.geometry.Insets;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.VPos;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.SVGPath;
@@ -123,6 +127,29 @@ final class RecreatedChart {
                         r.setOnMouseEntered(e -> { r.setStroke(Color.web("#9b482b")); r.setStrokeWidth(2); });
                         r.setOnMouseExited(e -> r.setStroke(Color.TRANSPARENT));
                         r.setOnMouseClicked(e -> openStory.accept(index)); node = r;
+                    }
+                    case "EVENT_CARD" -> {
+                        int index = Integer.parseInt(f[1]);
+                        HistoricalEvent event = EventCatalog.EVENTS.get(index);
+                        Label title = new Label(event.title());
+                        title.setWrapText(true);
+                        title.setMaxWidth(116);
+                        title.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #302b23;");
+                        Label date = new Label(event.date());
+                        date.setWrapText(true);
+                        date.setMaxWidth(116);
+                        date.setStyle("-fx-font-size: 11px; -fx-text-fill: #634b32;");
+                        VBox content = new VBox(4, title, date);
+                        content.setPadding(new Insets(6));
+                        StackPane card = new StackPane(content);
+                        card.setId("event-card-" + index);
+                        card.setManaged(false);
+                        card.resizeRelocate(n(f[2]), n(f[3]), 130, 92);
+                        card.setStyle("-fx-background-color: #efdfbb; -fx-border-color: #9a8564; -fx-border-width: 1;");
+                        card.setCursor(Cursor.HAND);
+                        Tooltip.install(card, new Tooltip(event.title() + " • " + event.date()));
+                        card.setOnMouseClicked(e -> openStory.accept(index));
+                        node = card;
                     }
                     default -> throw new IOException("Unknown chart drawing type: " + f[0]);
                 }

@@ -17,11 +17,7 @@ import java.util.regex.Pattern;
 /** Search the timeline without changing stable event indexes or scene settings. */
 final class TimelineSearch {
     private static final Pattern YEAR = Pattern.compile("^(-?\\d{1,7})\\s*(BCE|BC|CE|AD)?$", Pattern.CASE_INSENSITIVE);
-    static boolean included(HistoricalEvent event) {
-        return !event.title().toLowerCase(Locale.ROOT).contains("human genome project");
-    }
     static boolean matches(HistoricalEvent event, String input) {
-        if (!included(event)) return false;
         String query = input.trim().toLowerCase(Locale.ROOT);
         if (query.isEmpty()) return true;
         var year = YEAR.matcher(query);
@@ -117,7 +113,8 @@ final class TimelineSearch {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] f = line.split("\t", -1);
-                if (f.length >= 6 && f[0].equals("HOTSPOT") && Integer.parseInt(f[1]) == index) {
+                if (f.length >= 4 && (f[0].equals("HOTSPOT") || f[0].equals("EVENT_CARD"))
+                        && Integer.parseInt(f[1]) == index) {
                     double x=Double.parseDouble(f[2]), y=Double.parseDouble(f[3]), w=Double.parseDouble(f[4]), h=Double.parseDouble(f[5]);
                     highlight.setX(x); highlight.setY(y); highlight.setWidth(w); highlight.setHeight(h);
                     highlight.setVisible(true); highlight.toFront();
