@@ -143,6 +143,38 @@ class StoryServiceTests {
         assertFalse(Files.readString(globalFile).contains("Changed global"));
     }
 
+    @Test
+    void changingVisibilityMovesStoryAndPreservesItsPicture() throws Exception {
+        Story personal = stories.create(ada, new StoryController.StoryRequest(
+                "Private to global", "Contribution", "tag", "1200 BCE",
+                "", null, null, "PERSONAL"));
+        byte[] image = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+        stories.uploadImage(ada, personal.id(), "image/png", image);
+
+        Story global = stories.update(ada, personal.id(), new StoryController.StoryRequest(
+                personal.title(), personal.content(), personal.tags(), personal.historicalDate(),
+                personal.placeName(), personal.latitude(), personal.longitude(), "GLOBAL"));
+        assertTrue(global.id() < 0);
+        assertEquals("GLOBAL", global.scope());
+        assertEquals(personal.createdAt(), global.createdAt());
+        assertTrue(global.hasImage());
+        assertEquals(List.of(global), stories.list(grace));
+        assertArrayEquals(image, stories.image(null, global.id()).data());
+        assertEquals(HttpStatus.NOT_FOUND, status(() -> stories.image(grace, personal.id())));
+
+        Story privateAgain = stories.update(ada, global.id(), new StoryController.StoryRequest(
+                global.title(), global.content(), global.tags(), global.historicalDate(),
+                global.placeName(), global.latitude(), global.longitude(), "PERSONAL"));
+        assertTrue(privateAgain.id() > 0);
+        assertEquals("PERSONAL", privateAgain.scope());
+        assertEquals(personal.createdAt(), privateAgain.createdAt());
+        assertTrue(privateAgain.hasImage());
+        assertTrue(stories.list(grace).isEmpty());
+        assertArrayEquals(image, stories.image(ada, privateAgain.id()).data());
+        assertTrue(Files.readString(globalFile).contains("Existing record"));
+        assertFalse(Files.readString(globalFile).contains("Private to global"));
+    }
+
     private static HttpStatus status(Runnable action) {
         return HttpStatus.valueOf(assertThrows(ResponseStatusException.class, action::run).getStatusCode().value());
     }

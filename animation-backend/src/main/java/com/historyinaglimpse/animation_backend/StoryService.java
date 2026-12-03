@@ -102,14 +102,18 @@ public class StoryService {
         UserProfile user = auth.requireRole(authorization, Role.USER);
         validate(request);
         if (id < 0) {
+            if ("PERSONAL".equalsIgnoreCase(request.scope()))
+                return moveToPersonal(id, user, request);
             if (request.scope() != null && !"GLOBAL".equalsIgnoreCase(request.scope()))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The story visibility cannot be changed.");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a global or personal story.");
             Story updated = globalStories.update(id, user.username(), displayName(user), request,
                     timelineYear(request.historicalDate()));
             return withImage(updated);
         }
+        if ("GLOBAL".equalsIgnoreCase(request.scope()))
+            return moveToGlobal(id, user, request);
         if (request.scope() != null && !"PERSONAL".equalsIgnoreCase(request.scope()))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The story visibility cannot be changed.");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a global or personal story.");
         int changed = database.update(
                 "UPDATE shared_stories SET author_display_name = ?, title = ?, content = ?, tags = ?, "
                         + "historical_date = ?, place_name = ?, latitude = ?, longitude = ?, updated_at = ? "
@@ -119,6 +123,98 @@ public class StoryService {
                 request.latitude(), request.longitude(), OffsetDateTime.now().toString(), id, user.username());
         if (changed == 0) throw notFound();
         return find(id);
+    }
+
+    private Story moveToPersonal(long id, UserProfile user, StoryController.StoryRequest request) {
+        Story current = globalStories.find(id)
+                .filter(story -> story.authorUsername().equals(user.username()))
+                .orElseThrow(StoryService::notFound);
+        StoryImage image = optionalImage("SELECT content_type, image_data FROM story_images WHERE story_id = ?", id);
+        Story moved = createPersonal(user, request, image, current.createdAt());
+        try {
+            globalStories.delete(id, user.username());
+            return moved;
+        } catch (RuntimeException ex) {
+            database.update("DELETE FROM shared_stories WHERE id = ? AND author_username = ?",
+                    moved.id(), user.username());
+            throw ex;
+        }
+    }
+
+    private Story moveToGlobal(long id, UserProfile user, StoryController.StoryRequest request) {
+        Story current = database.query("SELECT * FROM shared_stories WHERE id = ? AND author_username = ?",
+                        STORY_ROW, id, user.username()).stream().findFirst().orElseThrow(StoryService::notFound);
+        StoryImage image = optionalImage(
+                "SELECT image_content_type AS content_type, image_data FROM shared_stories "
+                        + "WHERE id = ? AND author_username = ? AND image_data IS NOT NULL",
+                id, user.username());
+        Story moved = globalStories.create(user.username(), displayName(user), request,
+                timelineYear(request.historicalDate()), current.createdAt());
+        try {
+            if (image != null) {
+                database.update("MERGE INTO story_images (story_id, content_type, image_data) "
+                                + "KEY(story_id) VALUES (?, ?, ?)",
+                        moved.id(), image.contentType(), image.data());
+                globalStories.markImage(moved.id(), user.username(), true);
+                moved = globalStories.find(moved.id()).orElseThrow(StoryService::notFound);
+            }
+            int deleted = database.update(
+                    "DELETE FROM shared_stories WHERE id = ? AND author_username = ?", id, user.username());
+            if (deleted == 0) throw notFound();
+            return moved;
+        } catch (RuntimeException ex) {
+            database.update("DELETE FROM story_images WHERE story_id = ?", moved.id());
+            globalStories.delete(moved.id(), user.username());
+            throw ex;
+        }
+    }
+
+    private Story createPersonal(UserProfile user, StoryController.StoryRequest request,
+                                 StoryImage image, String createdAt) {
+        String now = OffsetDateTime.now().toString();
+        KeyHolder key = new GeneratedKeyHolder();
+        database.update(connection -> {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO shared_stories "
+                            + "(author_username, author_display_name, title, content, tags, historical_date, "
+                            + "place_name, latitude, longitude, image_content_type, image_data, created_at, updated_at) "
+                            + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    Statement.RETURN_GENERATED_KEYS);
+            statement.setString(1, user.username());
+            statement.setString(2, displayName(user));
+            statement.setString(3, request.title().strip());
+            statement.setString(4, request.content().strip());
+            statement.setString(5, cleanTags(request.tags()));
+            statement.setString(6, clean(request.historicalDate()));
+            statement.setString(7, clean(request.placeName()));
+            if (request.latitude() == null) statement.setNull(8, java.sql.Types.DOUBLE);
+            else statement.setDouble(8, request.latitude());
+            if (request.longitude() == null) statement.setNull(9, java.sql.Types.DOUBLE);
+            else statement.setDouble(9, request.longitude());
+            if (image == null) {
+                statement.setNull(10, java.sql.Types.VARCHAR);
+                statement.setNull(11, java.sql.Types.BLOB);
+            } else {
+                statement.setString(10, image.contentType());
+                statement.setBytes(11, image.data());
+            }
+            statement.setString(12, createdAt == null ? now : createdAt);
+            statement.setString(13, now);
+            return statement;
+        }, key);
+        Number generatedId = key.getKey();
+        if (generatedId == null) throw new IllegalStateException("The saved story was not assigned an id.");
+        return find(generatedId.longValue());
+    }
+
+    private StoryImage optionalImage(String query, Object... args) {
+        try {
+            return database.queryForObject(query,
+                    (result, row) -> new StoryImage(result.getString("content_type"),
+                            result.getBytes("image_data")), args);
+        } catch (EmptyResultDataAccessException ex) {
+            return null;
+        }
     }
 
     public void delete(String authorization, long id) {

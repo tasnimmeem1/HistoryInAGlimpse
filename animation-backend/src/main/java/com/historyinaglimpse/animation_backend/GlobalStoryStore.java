@@ -54,12 +54,17 @@ public final class GlobalStoryStore {
 
     public synchronized Story create(String author, String displayName,
                                      StoryController.StoryRequest request, int year) {
+        return create(author, displayName, request, year, null);
+    }
+
+    public synchronized Story create(String author, String displayName,
+                                     StoryController.StoryRequest request, int year, String createdAt) {
         long id = -ids.incrementAndGet();
         String timestamp = OffsetDateTime.now().toString();
         Story story = new Story(id, author, displayName, request.title().strip(),
                 request.content().strip(), clean(request.tags()), clean(request.historicalDate()),
                 clean(request.placeName()), request.latitude(), request.longitude(), false,
-                "GLOBAL", timestamp, timestamp);
+                "GLOBAL", createdAt == null ? timestamp : createdAt, timestamp);
         List<String> lines = readLines();
         lines.add(toLine(story, year));
         writeLines(lines);

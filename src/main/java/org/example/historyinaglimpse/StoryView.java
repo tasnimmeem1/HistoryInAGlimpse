@@ -200,9 +200,10 @@ public final class StoryView extends StackPane {
         if (isAuthor(story)) {
             Button edit = new Button("Edit");
             edit.setOnAction(e -> showEditor(story, true));
+            Button visibilityAction = visibilityAction(story);
             Button delete = new Button("Delete");
             delete.setOnAction(e -> confirmDelete(story));
-            actions.getChildren().addAll(edit, delete);
+            actions.getChildren().addAll(edit, visibilityAction, delete);
         }
         card.getChildren().add(actions);
         return card;
@@ -230,9 +231,10 @@ public final class StoryView extends StackPane {
         if (isAuthor(story)) {
             Button edit = new Button("Edit story");
             edit.setOnAction(e -> showEditor(story, true));
+            Button visibilityAction = visibilityAction(story);
             Button delete = new Button("Delete story");
             delete.setOnAction(e -> confirmDelete(story));
-            actions.getChildren().addAll(edit, delete);
+            actions.getChildren().addAll(edit, visibilityAction, delete);
         }
         VBox page = new VBox(16, actions, card);
         page.setPadding(new Insets(10));
@@ -256,7 +258,7 @@ public final class StoryView extends StackPane {
         longitude.setText(story == null || story.longitude() == null ? "" : story.longitude().toString());
         scope.setValue(story == null || "GLOBAL".equalsIgnoreCase(story.scope())
                 ? "Global timeline" : "Personal");
-        scope.setDisable(story != null);
+        scope.setDisable(false);
         pendingImage = null;
         pendingImageType = null;
         imageName.setText(story != null && story.hasImage()
@@ -342,7 +344,7 @@ public final class StoryView extends StackPane {
                             ? Session.createStory(titleValue, contentValue, tagsValue, dateValue,
                             placeValue, lat, lon, scopeValue)
                             : Session.updateStory(current.id(), titleValue, contentValue, tagsValue, dateValue,
-                            placeValue, lat, lon, current.scope());
+                            placeValue, lat, lon, scopeValue);
                     String imageError = null;
                     if (imageBytes != null) {
                         try {
@@ -361,7 +363,8 @@ public final class StoryView extends StackPane {
                     save.setDisable(false);
                     Session.Story story = result.story();
                     stories = new ArrayList<>(stories);
-                    stories.removeIf(existing -> existing.id().equals(story.id()));
+                    stories.removeIf(existing -> existing.id().equals(story.id())
+                            || current != null && existing.id().equals(current.id()));
                     stories.add(0, story);
                     updateTagChoices();
                     EventCatalog.syncStories(stories);
@@ -379,6 +382,44 @@ public final class StoryView extends StackPane {
                     showError(formMessage, error);
                     save.setDisable(false);
                 });
+    }
+
+    private Button visibilityAction(Session.Story story) {
+        boolean currentlyGlobal = "GLOBAL".equalsIgnoreCase(story.scope());
+        Button action = new Button(currentlyGlobal ? "Make personal" : "Make global");
+        action.setOnAction(event -> {
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+            confirmation.setTitle("Change story visibility");
+            confirmation.setHeaderText(currentlyGlobal
+                    ? "Remove this story from the global timeline?"
+                    : "Publish this story to the global timeline?");
+            confirmation.setContentText(currentlyGlobal
+                    ? "Only you will be able to see it."
+                    : "It will be visible to everyone.");
+            if (confirmation.showAndWait().orElse(null) != javafx.scene.control.ButtonType.OK) return;
+            action.setDisable(true);
+            String targetScope = currentlyGlobal ? "PERSONAL" : "GLOBAL";
+            Session.async(() -> Session.updateStory(story.id(), story.title(), story.content(), story.tags(),
+                            story.historicalDate(), story.placeName(), story.latitude(), story.longitude(), targetScope),
+                    updated -> {
+                        stories = new ArrayList<>(stories);
+                        stories.removeIf(existing -> existing.id().equals(story.id())
+                                || existing.id().equals(updated.id()));
+                        stories.add(0, updated);
+                        updateTagChoices();
+                        EventCatalog.syncStories(stories);
+                        showDetail(updated);
+                    },
+                    error -> {
+                        action.setDisable(false);
+                        Alert failure = new Alert(Alert.AlertType.ERROR);
+                        failure.setTitle("Visibility change failed");
+                        failure.setHeaderText("The story's visibility was not changed.");
+                        failure.setContentText(error);
+                        failure.showAndWait();
+                    });
+        });
+        return action;
     }
 
     private void confirmDelete(Session.Story story) {

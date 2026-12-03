@@ -85,13 +85,7 @@ final class EventCatalog {
                     events.add(new HistoricalEvent(f[0], Integer.parseInt(f[1]), Integer.parseInt(f[2]),
                         f[4], f[5], f[3], f[6], Integer.parseInt(f[7])));
                 } else if (f.length >= 18 && f[8].equals("USER_STORY")) {
-                    Long id = Long.parseLong(f[9]);
-                    Double latitude = f[14].isBlank() ? null : Double.valueOf(f[14]);
-                    Double longitude = f[15].isBlank() ? null : Double.valueOf(f[15]);
-                    events.add(new HistoricalEvent(decodeCell(f[0]), Integer.parseInt(f[1]), 0,
-                            decodeCell(f[4]), "", decodeCell(f[3]), "", -1, id, "GLOBAL",
-                            decodeCell(f[11]), decodeCell(f[12]), decodeCell(f[13]), latitude,
-                            longitude, f[17].equalsIgnoreCase("true")));
+                    // User stories are synchronized from the API and rendered in a separate chart rail.
                 } else {
                     throw new IllegalStateException("Invalid history entry");
                 }

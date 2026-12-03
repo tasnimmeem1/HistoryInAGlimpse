@@ -6,6 +6,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.HBox;
+import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import java.io.*;
@@ -109,17 +110,32 @@ final class TimelineSearch {
     }
     private static boolean locate(ScrollPane scroll, Pane chart, Rectangle highlight, HistoricalEvent selected) {
         int index = EventCatalog.EVENTS.indexOf(selected);
+        String markerId = selected.storyId() == null
+                ? "timeline-event-card-" + index
+                : "timeline-event-card-story-" + selected.storyId();
+        Node card = chart.getChildren().stream()
+                .filter(node -> markerId.equals(node.getId())).findFirst().orElse(null);
+        if (card != null) {
+            var bounds = card.getBoundsInParent();
+            double x = bounds.getMinX();
+            highlight.setX(x - 8); highlight.setY(bounds.getMinY() - 8);
+            highlight.setWidth(bounds.getWidth() + 16);
+            highlight.setHeight(bounds.getHeight() + 16);
+            highlight.setVisible(true); highlight.toFront();
+            scrollTo(scroll, chart, x, bounds.getWidth());
+            return true;
+        }
         try (var stream = TimelineSearch.class.getResourceAsStream("/chart-layout.tsv")) {
             if (stream == null) return false;
             var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] f = line.split("\t", -1);
-                if (f.length >= 4 && (f[0].equals("HOTSPOT") || f[0].equals("EVENT_CARD"))
+                if (f.length >= 6 && f[0].equals("HOTSPOT")
                         && Integer.parseInt(f[1]) == index) {
                     double x = Double.parseDouble(f[2]), y = Double.parseDouble(f[3]);
-                    double w = f[0].equals("EVENT_CARD") ? 130 : Double.parseDouble(f[4]);
-                    double h = f[0].equals("EVENT_CARD") ? 92 : Double.parseDouble(f[5]);
+                    double w = Double.parseDouble(f[4]);
+                    double h = Double.parseDouble(f[5]);
                     highlight.setX(x); highlight.setY(y); highlight.setWidth(w); highlight.setHeight(h);
                     highlight.setVisible(true); highlight.toFront();
                     double scale = chart.getTransforms().isEmpty() ? 1 : chart.getTransforms().get(0).getMxx();
@@ -131,6 +147,14 @@ final class TimelineSearch {
             }
         } catch (IOException | NumberFormatException ex) { highlight.setVisible(false); }
         return false;
+    }
+
+    private static void scrollTo(ScrollPane scroll, Pane chart, double x, double width) {
+        double scale = chart.getTransforms().isEmpty() ? 1 : chart.getTransforms().get(0).getMxx();
+        double viewport = scroll.getViewportBounds().getWidth();
+        double overflow = scroll.getContent().getBoundsInLocal().getWidth() - viewport;
+        scroll.setHvalue(overflow <= 0 ? 0
+                : Math.max(0, Math.min(1, ((x + width / 2) * scale - viewport / 2) / overflow)));
     }
     /** Search history exists only in memory for this running application. */
     static final class RecentSearches {
