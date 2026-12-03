@@ -19,8 +19,10 @@ final class WattCondenserView extends BorderPane implements AutoCloseable {
     private final AnimationTimer timer;
     private long previous;
     private boolean closed;
-    WattCondenserView(Runnable back){this(back,null);}
-    WattCondenserView(Runnable back,AmbientAudio supplied){
+    WattCondenserView(Runnable back){this("Watt condenser patent", "1769 CE", "", back,null);}
+    WattCondenserView(Runnable back,AmbientAudio supplied){this("Watt condenser patent", "1769 CE", "", back,supplied);}
+    WattCondenserView(String title,String date,String description,Runnable back){this(title,date,description,back,null);}
+    WattCondenserView(String title,String date,String description,Runnable back,AmbientAudio supplied){
         setStyle("-fx-background-color:#f5f0e6;-fx-font-family:'Georgia';");
         Label status=new Label();audio=supplied!=null?supplied:new CloudBirdAudio(message->status.setText(message),"/api/era-scenes/watt-condenser/audio");
         Button exit=new Button("← Back to chart");exit.setOnAction(e->back.run());
@@ -31,8 +33,8 @@ final class WattCondenserView extends BorderPane implements AutoCloseable {
         FlowPane header=new FlowPane(12,8,exit,heading,mute,new Label("Volume"),volume);header.setPadding(new Insets(12));setTop(header);
         for(int i=0;i<2;i++){Tab t=new Tab(i==0?"1 · Cooling inside the cylinder":"2 · Watt’s separate condenser",engines.get(i));t.setClosable(false);tabs.getTabs().add(t);}
         tabs.setMinWidth(0);tabs.setId("watt-engine-tabs");tabs.getSelectionModel().selectedIndexProperty().addListener((o,a,b)->{engines.get(a.intValue()).pause();previous=0;});
-        StackPane blank=new StackPane();blank.setId("reserved-history-panel");blank.setMinWidth(220);blank.setStyle("-fx-background-color:#f4ead3;");
-        SplitPane split=new SplitPane(tabs,blank);split.setDividerPositions(.58);setCenter(split);
+        StackPane reading=new StackPane(HistoricalOverview.create(title,date,description));reading.setId("reserved-history-panel");reading.setMinWidth(220);
+        SplitPane split=new SplitPane(tabs,reading);split.setDividerPositions(.58);setCenter(split);
         // One audio player for both tabs, with errors available on the sound control.
         status.textProperty().addListener((o,a,b)->mute.setTooltip(new Tooltip(b)));
         audio.setVolume(.45);audio.play();

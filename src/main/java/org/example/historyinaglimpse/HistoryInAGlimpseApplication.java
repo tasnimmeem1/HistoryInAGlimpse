@@ -120,14 +120,14 @@ public class HistoryInAGlimpseApplication extends Application {
     private void showEvent(HistoricalEvent event) {
         stopAnimation();
         if (event.title().equals("Newton's Principia") || event.title().equals("Newton’s laws of motion")) {
-            newtonView = new NewtonLawsView(this::showChart);
+            newtonView = new NewtonLawsView(event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(newtonView);
             return;
         }
         if (event.title().equals("Watt condenser patent")) {
-            wattView = new WattCondenserView(this::showChart);
+            wattView = new WattCondenserView(event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(wattView);
@@ -135,7 +135,7 @@ public class HistoryInAGlimpseApplication extends Application {
         }
         String modernId = BatchCatalog.id(event);
         if (!modernId.isBlank()) {
-            modernView = new ModernBatchView(modernId, event.title(), this::showChart);
+            modernView = new ModernBatchView(modernId, event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(modernView);

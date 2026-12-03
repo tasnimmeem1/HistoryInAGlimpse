@@ -52,4 +52,11 @@ final class TimelineChartCoverageTest {
                 .orElseThrow();
         assertTrue(TimelineSearch.matches(event, "Human Genome Project"));
     }
+
+    @Test
+    void everyTimelineEventHasAHistoricalDescription() {
+        for (HistoricalEvent event : EventCatalog.EVENTS)
+            assertTrue(event.description() != null && !event.description().isBlank(),
+                    "Missing historical description for " + event.title());
+    }
 }
