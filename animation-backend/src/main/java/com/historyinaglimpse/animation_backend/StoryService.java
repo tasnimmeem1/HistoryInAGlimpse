@@ -101,19 +101,30 @@ public class StoryService {
     public Story update(String authorization, long id, StoryController.StoryRequest request) {
         UserProfile user = auth.requireRole(authorization, Role.USER);
         validate(request);
-        if (id < 0) {
-            if ("PERSONAL".equalsIgnoreCase(request.scope()))
-                return moveToPersonal(id, user, request);
-            if (request.scope() != null && !"GLOBAL".equalsIgnoreCase(request.scope()))
+        Story personal = database.query(
+                        "SELECT * FROM shared_stories WHERE id = ? AND author_username = ?",
+                        STORY_ROW, id, user.username()).stream().findFirst().orElse(null);
+        if (personal != null) {
+            if ("GLOBAL".equalsIgnoreCase(request.scope()))
+                return moveToGlobal(id, user, request);
+            if (request.scope() != null && !"PERSONAL".equalsIgnoreCase(request.scope()))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a global or personal story.");
-            Story updated = globalStories.update(id, user.username(), displayName(user), request,
-                    timelineYear(request.historicalDate()));
-            return withImage(updated);
+            return updatePersonal(id, user, request);
         }
-        if ("GLOBAL".equalsIgnoreCase(request.scope()))
-            return moveToGlobal(id, user, request);
-        if (request.scope() != null && !"PERSONAL".equalsIgnoreCase(request.scope()))
+
+        Story global = globalStories.find(id)
+                .filter(story -> story.authorUsername().equals(user.username()))
+                .orElseThrow(StoryService::notFound);
+        if ("PERSONAL".equalsIgnoreCase(request.scope()))
+            return moveToPersonal(id, user, request);
+        if (request.scope() != null && !"GLOBAL".equalsIgnoreCase(request.scope()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a global or personal story.");
+        Story updated = globalStories.update(id, user.username(), displayName(user), request,
+                timelineYear(request.historicalDate()));
+        return withImage(updated);
+    }
+
+    private Story updatePersonal(long id, UserProfile user, StoryController.StoryRequest request) {
         int changed = database.update(
                 "UPDATE shared_stories SET author_display_name = ?, title = ?, content = ?, tags = ?, "
                         + "historical_date = ?, place_name = ?, latitude = ?, longitude = ?, updated_at = ? "

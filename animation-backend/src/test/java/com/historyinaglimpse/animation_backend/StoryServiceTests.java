@@ -175,6 +175,26 @@ class StoryServiceTests {
         assertFalse(Files.readString(globalFile).contains("Private to global"));
     }
 
+    @Test
+    void changingVisibilityFindsLegacyGlobalStoriesByTheirStoredRecord() throws Exception {
+        long legacyId = 987654321L;
+        Files.writeString(globalFile, String.join("\t",
+                "Legacy global story", "-1200", "0", "1200 BCE", "A legacy contribution",
+                "", "", "-1", "USER_STORY", Long.toString(legacyId), "ada", "Ada",
+                "legacy", "", "", "", "2025-01-01T00:00:00Z", "2025-01-01T00:00:00Z", "false")
+                + System.lineSeparator(), java.nio.file.StandardOpenOption.APPEND);
+
+        Story personal = stories.update(ada, legacyId, new StoryController.StoryRequest(
+                "Legacy global story", "A legacy contribution", "legacy", "1200 BCE",
+                "", null, null, "PERSONAL"));
+
+        assertTrue(personal.id() > 0);
+        assertEquals("PERSONAL", personal.scope());
+        assertTrue(Files.readString(globalFile).contains("Existing record"));
+        assertFalse(Files.readString(globalFile).contains("Legacy global story"));
+        assertTrue(stories.list(grace).isEmpty());
+    }
+
     private static HttpStatus status(Runnable action) {
         return HttpStatus.valueOf(assertThrows(ResponseStatusException.class, action::run).getStatusCode().value());
     }
