@@ -148,6 +148,12 @@ public class AuthService {
         return user;
     }
 
+    /** The logged-in user for an Authorization header, or empty for a guest. */
+    public java.util.Optional<UserProfile> currentUser(String authorization) {
+        String token = token(authorization);
+        return java.util.Optional.ofNullable(token == null ? null : sessions.get(token));
+    }
+
     /** The logged-in user if they have at least {@code role}, otherwise 401 or 403. */
     public UserProfile requireRole(String authorization, Role role) {
         UserProfile user = requireUser(authorization);

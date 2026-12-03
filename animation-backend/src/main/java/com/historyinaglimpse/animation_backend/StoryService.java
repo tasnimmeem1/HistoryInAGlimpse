@@ -16,6 +16,11 @@ import java.sql.PreparedStatement;
 import java.sql.Statement;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class StoryService {
@@ -31,27 +36,39 @@ public class StoryService {
                 result.getString("content"), result.getString("tags"),
                 result.getString("historical_date"), result.getString("place_name"),
                 lat, lon, result.getString("image_content_type") != null,
+                "PERSONAL",
                 result.getString("created_at"), result.getString("updated_at"));
     };
+    private static final Pattern YEAR = Pattern.compile("(?<!\\d)(-?\\d{1,3}(?:,\\d{3})+|-?\\d{1,7})(?!\\d)");
 
     public record StoryImage(String contentType, byte[] data) { }
 
     private final JdbcTemplate database;
     private final AuthService auth;
+    private final GlobalStoryStore globalStories;
 
-    public StoryService(JdbcTemplate database, AuthService auth) {
+    public StoryService(JdbcTemplate database, AuthService auth, GlobalStoryStore globalStories) {
         this.database = database;
         this.auth = auth;
+        this.globalStories = globalStories;
     }
 
     public List<Story> list(String authorization) {
-        auth.requireRole(authorization, Role.USER);
-        return database.query("SELECT * FROM shared_stories ORDER BY created_at DESC, id DESC", STORY_ROW);
+        List<Story> all = new ArrayList<>(globalStories.list());
+        auth.currentUser(authorization).ifPresent(user -> all.addAll(database.query(
+                "SELECT * FROM shared_stories WHERE author_username = ? ORDER BY created_at DESC, id DESC",
+                STORY_ROW, user.username())));
+        all.sort(Comparator.comparing(Story::createdAt, Comparator.nullsLast(Comparator.reverseOrder())));
+        return List.copyOf(all);
     }
 
     public Story create(String authorization, StoryController.StoryRequest request) {
         UserProfile user = auth.requireRole(authorization, Role.USER);
         validate(request);
+        if ("GLOBAL".equalsIgnoreCase(request.scope()))
+            return globalStories.create(user.username(), displayName(user), request, timelineYear(request.historicalDate()));
+        if (request.scope() != null && !"PERSONAL".equalsIgnoreCase(request.scope()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a global or personal story.");
         String now = OffsetDateTime.now().toString();
         KeyHolder key = new GeneratedKeyHolder();
         database.update(connection -> {
@@ -84,6 +101,15 @@ public class StoryService {
     public Story update(String authorization, long id, StoryController.StoryRequest request) {
         UserProfile user = auth.requireRole(authorization, Role.USER);
         validate(request);
+        if (id < 0) {
+            if (request.scope() != null && !"GLOBAL".equalsIgnoreCase(request.scope()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The story visibility cannot be changed.");
+            Story updated = globalStories.update(id, user.username(), displayName(user), request,
+                    timelineYear(request.historicalDate()));
+            return withImage(updated);
+        }
+        if (request.scope() != null && !"PERSONAL".equalsIgnoreCase(request.scope()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The story visibility cannot be changed.");
         int changed = database.update(
                 "UPDATE shared_stories SET author_display_name = ?, title = ?, content = ?, tags = ?, "
                         + "historical_date = ?, place_name = ?, latitude = ?, longitude = ?, updated_at = ? "
@@ -97,6 +123,11 @@ public class StoryService {
 
     public void delete(String authorization, long id) {
         UserProfile user = auth.requireRole(authorization, Role.USER);
+        if (id < 0) {
+            globalStories.delete(id, user.username());
+            database.update("DELETE FROM story_images WHERE story_id = ?", id);
+            return;
+        }
         int changed = database.update("DELETE FROM shared_stories WHERE id = ? AND author_username = ?",
                 id, user.username());
         if (changed == 0) throw notFound();
@@ -105,6 +136,14 @@ public class StoryService {
     public Story uploadImage(String authorization, long id, String contentType, byte[] data) {
         UserProfile user = auth.requireRole(authorization, Role.USER);
         validateImage(contentType, data);
+        if (id < 0) {
+            Story story = globalStories.find(id).orElseThrow(StoryService::notFound);
+            if (!story.authorUsername().equals(user.username())) throw notFound();
+            database.update("MERGE INTO story_images (story_id, content_type, image_data) KEY(story_id) VALUES (?, ?, ?)",
+                    id, contentType.toLowerCase(Locale.ROOT), data);
+            globalStories.markImage(id, user.username(), true);
+            return globalStories.find(id).orElseThrow(StoryService::notFound);
+        }
         int changed = database.update(
                 "UPDATE shared_stories SET image_content_type = ?, image_data = ?, updated_at = ? "
                         + "WHERE id = ? AND author_username = ?",
@@ -115,12 +154,24 @@ public class StoryService {
     }
 
     public StoryImage image(String authorization, long id) {
-        auth.requireRole(authorization, Role.USER);
+        if (id < 0) {
+            if (globalStories.find(id).isEmpty()) throw notFound();
+            try {
+                return database.queryForObject(
+                        "SELECT content_type, image_data FROM story_images WHERE story_id = ?",
+                        (result, row) -> new StoryImage(result.getString("content_type"),
+                                result.getBytes("image_data")), id);
+            } catch (EmptyResultDataAccessException ex) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This story has no image.");
+            }
+        }
+        UserProfile user = auth.requireRole(authorization, Role.USER);
         try {
             return database.queryForObject(
-                    "SELECT image_content_type, image_data FROM shared_stories WHERE id = ? AND image_data IS NOT NULL",
+                    "SELECT image_content_type, image_data FROM shared_stories "
+                            + "WHERE id = ? AND author_username = ? AND image_data IS NOT NULL",
                     (result, row) -> new StoryImage(result.getString("image_content_type"),
-                            result.getBytes("image_data")), id);
+                            result.getBytes("image_data")), id, user.username());
         } catch (EmptyResultDataAccessException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This story has no image.");
         }
@@ -128,6 +179,14 @@ public class StoryService {
 
     public void removeImage(String authorization, long id) {
         UserProfile user = auth.requireRole(authorization, Role.USER);
+        if (id < 0) {
+            Story story = globalStories.find(id).orElseThrow(StoryService::notFound);
+            if (!story.authorUsername().equals(user.username())) throw notFound();
+            int removed = database.update("DELETE FROM story_images WHERE story_id = ?", id);
+            if (removed == 0) throw notFound();
+            globalStories.markImage(id, user.username(), false);
+            return;
+        }
         int changed = database.update(
                 "UPDATE shared_stories SET image_content_type = NULL, image_data = NULL, updated_at = ? "
                         + "WHERE id = ? AND author_username = ? AND image_data IS NOT NULL",
@@ -138,6 +197,37 @@ public class StoryService {
     private Story find(long id) {
         return database.query("SELECT * FROM shared_stories WHERE id = ?", STORY_ROW, id).stream()
                 .findFirst().orElseThrow(() -> new IllegalStateException("The saved story could not be reloaded."));
+    }
+
+    private Story withImage(Story story) {
+        Integer count = database.queryForObject("SELECT COUNT(*) FROM story_images WHERE story_id = ?",
+                Integer.class, story.id());
+        if (count == null || count == 0 || story.hasImage()) return story;
+        return new Story(story.id(), story.authorUsername(), story.authorDisplayName(), story.title(),
+                story.content(), story.tags(), story.historicalDate(), story.placeName(),
+                story.latitude(), story.longitude(), true, story.scope(), story.createdAt(), story.updatedAt());
+    }
+
+    static int timelineYear(String historicalDate) {
+        Matcher matcher = YEAR.matcher(historicalDate);
+        if (!matcher.find())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Enter a historical date containing a year, such as 1200 BCE or 1776 CE.");
+        long year;
+        try {
+            year = Long.parseLong(matcher.group(1).replace(",", ""));
+        } catch (NumberFormatException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the year from the historical date.");
+        }
+        String date = historicalDate.toUpperCase(Locale.ROOT);
+        if (date.contains("CENTURY")) {
+            year = (year - 1) * 100 + 50;
+        }
+        if (date.contains("BCE") || date.contains("BC")) year = -Math.abs(year);
+        else if (matcher.group().startsWith("-")) year = -Math.abs(year);
+        if (year == 0 || year < Integer.MIN_VALUE || year > Integer.MAX_VALUE)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The historical year is outside the timeline range.");
+        return (int) year;
     }
 
     private static void validate(StoryController.StoryRequest request) {
@@ -155,6 +245,7 @@ public class StoryService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter the historical date or time.");
         if (request.historicalDate().strip().length() > 100)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Historical dates are at most 100 characters.");
+        timelineYear(request.historicalDate());
         if (request.placeName() != null && request.placeName().strip().length() > 120)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Place names are at most 120 characters.");
         boolean hasLatitude = request.latitude() != null;

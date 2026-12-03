@@ -119,6 +119,10 @@ public class HistoryInAGlimpseApplication extends Application {
 
     private void showEvent(HistoricalEvent event) {
         stopAnimation();
+        if (event.storyId() != null) {
+            showStoryEvent(event);
+            return;
+        }
         if (event.title().equals("Newton's Principia") || event.title().equals("Newton’s laws of motion")) {
             newtonView = new NewtonLawsView(event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
@@ -126,6 +130,7 @@ public class HistoryInAGlimpseApplication extends Application {
             root.setCenter(newtonView);
             return;
         }
+
         if (event.title().equals("Watt condenser patent")) {
             wattView = new WattCondenserView(event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
@@ -294,6 +299,43 @@ public class HistoryInAGlimpseApplication extends Application {
         current.setActive(true);
     }
 
+    private void showStoryEvent(HistoricalEvent event) {
+        Label title = new Label(event.title());
+        title.getStyleClass().add("form-title");
+        title.setWrapText(true);
+        VBox details = new VBox(10,
+                title,
+                note("By " + (event.storyAuthor() == null ? "Community member" : event.storyAuthor())),
+                note("Historical date: " + event.date()),
+                note("Visibility: " + ("GLOBAL".equalsIgnoreCase(event.storyScope()) ? "Global" : "Personal")),
+                note(event.storyTags() == null || event.storyTags().isBlank() ? "" : "Tags: " + event.storyTags()),
+                note(event.placeName() == null || event.placeName().isBlank() ? ""
+                        : "Place: " + event.placeName() + coordinateText(event)),
+                new Separator(), note(event.description()));
+        ImageView picture = new ImageView();
+        picture.setPreserveRatio(true);
+        picture.setFitWidth(620);
+        picture.setFitHeight(420);
+        if (event.hasImage()) {
+            Session.async(() -> Session.storyImage(event.storyId()),
+                    bytes -> picture.setImage(new Image(new java.io.ByteArrayInputStream(bytes))),
+                    error -> picture.setAccessibleText("Historical picture unavailable: " + error));
+        }
+        details.getChildren().add(picture);
+        ScrollPane content = new ScrollPane(details);
+        content.setFitToWidth(true);
+        content.setPadding(new Insets(20));
+        Button back = button("← Back to timeline", this::showChart);
+        root.setTop(new ToolBar(back));
+        root.setBottom(null);
+        root.setCenter(content);
+    }
+
+    private static String coordinateText(HistoricalEvent event) {
+        return event.latitude() == null || event.longitude() == null ? ""
+                : " (" + event.latitude() + ", " + event.longitude() + ")";
+    }
+
     /** Actions shared by every historical event detail page. */
     private ToolBar historyActionToolbar(HistoricalEvent event) {
 
@@ -344,7 +386,9 @@ public class HistoryInAGlimpseApplication extends Application {
         Runnable update = () -> {
             entries.getChildren().clear();
             String query = search.getText().toLowerCase(java.util.Locale.ROOT).trim();
-            EventCatalog.EVENTS.stream().filter(e -> (e.title() + " " + e.date() + " " + e.description()).toLowerCase(java.util.Locale.ROOT).contains(query))
+            EventCatalog.EVENTS.stream().filter(e -> (e.title() + " " + e.date() + " " + e.description()
+                            + " " + e.storyTags() + " " + e.storyAuthor() + " " + e.placeName())
+                            .toLowerCase(java.util.Locale.ROOT).contains(query))
                     .sorted(java.util.Comparator.comparingInt(HistoricalEvent::year)).forEach(event -> {
                         Button entry = button(event.title() + " • " + event.date(), () -> showEvent(event));
                         entry.setWrapText(true);
@@ -391,7 +435,7 @@ public class HistoryInAGlimpseApplication extends Application {
     private void showChart() {
         stopAnimation();
         if (timelineToolbar == null) {
-            timelineToolbar = TimelineSearch.toolbar(chartScroll, chart, this::showEvent);
+            timelineToolbar = TimelineSearch.toolbar(chartScroll, chart, this::showEvent, this::showEventLibrary);
             Button menu = button("← Main menu", navigator::mainMenu);
             menu.setId("main-menu-button");
             timelineToolbar.getChildren().add(0, menu);
@@ -400,8 +444,19 @@ public class HistoryInAGlimpseApplication extends Application {
         root.setTop(timelineToolbar);
         root.setBottom(null);
         root.setCenter(chartScroll);
+        refreshTimelineStories();
         fitChartHeight();
         javafx.application.Platform.runLater(this::fitChartHeight);
+    }
+
+    private void refreshTimelineStories() {
+        Session.async(Session::listStories, EventCatalog::syncStories, error -> {
+            Alert warning = new Alert(Alert.AlertType.WARNING);
+            warning.setTitle("Timeline stories unavailable");
+            warning.setHeaderText("Could not load your stories into timeline search.");
+            warning.setContentText(error);
+            warning.show();
+        });
     }
 
     /**

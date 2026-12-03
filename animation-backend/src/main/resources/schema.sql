@@ -24,3 +24,9 @@ ALTER TABLE shared_stories ADD COLUMN IF NOT EXISTS image_data BLOB;
 
 CREATE INDEX IF NOT EXISTS shared_stories_created_at_idx ON shared_stories(created_at);
 CREATE INDEX IF NOT EXISTS shared_stories_author_idx ON shared_stories(author_username);
+
+CREATE TABLE IF NOT EXISTS story_images (
+    story_id BIGINT PRIMARY KEY,
+    content_type VARCHAR(40) NOT NULL,
+    image_data BLOB NOT NULL
+);

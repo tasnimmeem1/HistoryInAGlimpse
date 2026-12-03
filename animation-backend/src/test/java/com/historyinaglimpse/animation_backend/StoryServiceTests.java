@@ -13,6 +13,8 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StoryServiceTests {
@@ -33,6 +35,7 @@ class StoryServiceTests {
     private StoryService stories;
     private String ada;
     private String grace;
+    private Path globalFile;
 
     @BeforeEach
     void setUp() {
@@ -46,14 +49,20 @@ class StoryServiceTests {
         auth.register("grace", "Grace", "longenough");
         ada = "Bearer " + auth.login("ada", "longenough").token();
         grace = "Bearer " + auth.login("grace", "longenough").token();
-        stories = new StoryService(database, auth);
+        try {
+            globalFile = Files.createTempFile("expanded-events-", ".tsv");
+            Files.writeString(globalFile, "Existing record\t1200\t0\tc. 1200 CE\tDescription\t\t\t0\n");
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException(ex);
+        }
+        stories = new StoryService(database, auth, new GlobalStoryStore(globalFile));
     }
 
     @Test
     void createsListsUpdatesAndDeletesStoriesWithAuthorChecks() {
         StoryController.StoryRequest input = new StoryController.StoryRequest(
                 " A story ", " History happened. ", " ancient ",
-                "c. 1200 BCE", "Ur", 30.96, 46.10);
+                "c. 1200 BCE", "Ur", 30.96, 46.10, "PERSONAL");
         Story created = stories.create(ada, input);
         assertEquals("ada", created.authorUsername());
         assertEquals("Ada", created.authorDisplayName());
@@ -65,14 +74,15 @@ class StoryServiceTests {
         assertEquals(30.96, created.latitude());
         assertEquals(created.createdAt(), created.updatedAt());
         assertEquals(List.of(created), stories.list(ada));
-        assertEquals(List.of(created), stories.list(grace));
+        assertTrue(stories.list(grace).isEmpty());
 
         byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
         Story withImage = stories.uploadImage(ada, created.id(), "image/png", png);
         assertTrue(withImage.hasImage());
-        StoryService.StoryImage downloaded = stories.image(grace, created.id());
+        StoryService.StoryImage downloaded = stories.image(ada, created.id());
         assertEquals("image/png", downloaded.contentType());
         assertArrayEquals(png, downloaded.data());
+        assertEquals(HttpStatus.NOT_FOUND, status(() -> stories.image(grace, created.id())));
         assertEquals(HttpStatus.BAD_REQUEST, status(() ->
                 stories.uploadImage(ada, created.id(), "image/svg+xml", png)));
         assertEquals(HttpStatus.NOT_FOUND, status(() ->
@@ -80,7 +90,7 @@ class StoryServiceTests {
 
         Story updated = stories.update(ada, created.id(),
                 new StoryController.StoryRequest("Updated", "Changed text", "roman",
-                        "1200 BCE", "Ur", 30.96, 46.10));
+                        "1200 BCE", "Ur", 30.96, 46.10, "PERSONAL"));
         assertEquals("Updated", updated.title());
         assertEquals("Ada", updated.authorDisplayName());
         assertEquals(created.createdAt(), updated.createdAt());
@@ -97,10 +107,40 @@ class StoryServiceTests {
     @Test
     void validatesStoryInputAndRequiresLogin() {
         assertEquals(HttpStatus.BAD_REQUEST, status(() -> stories.create(ada,
-                new StoryController.StoryRequest("", "content", "", "1 CE", "", null, null))));
+                new StoryController.StoryRequest("", "content", "", "1 CE", "", null, null, "PERSONAL"))));
         assertEquals(HttpStatus.BAD_REQUEST, status(() -> stories.create(ada,
-                new StoryController.StoryRequest("title", "content", "", "1 CE", "", 0.0, null))));
-        assertEquals(HttpStatus.UNAUTHORIZED, status(() -> stories.list(null)));
+                new StoryController.StoryRequest("title", "content", "", "1 CE", "", 0.0, null, "PERSONAL"))));
+        assertTrue(stories.list(null).isEmpty());
+    }
+
+    @Test
+    void savesGlobalStoriesIntoExpandedEventsTsvAndKeepsPersonalStoriesPrivate() throws Exception {
+        StoryController.StoryRequest global = new StoryController.StoryRequest(
+                "Global story", "Timeline contribution\nSecond paragraph\twith tab", "history", "c. 1,200 BCE",
+                "", null, null, "GLOBAL");
+        Story created = stories.create(ada, global);
+        assertTrue(created.id() < 0);
+        assertEquals("GLOBAL", created.scope());
+        assertEquals("Timeline contribution\nSecond paragraph\twith tab",
+                new GlobalStoryStore(globalFile).find(created.id()).orElseThrow().content());
+        assertEquals(-1200, StoryService.timelineYear("c. 1,200 BCE"));
+        assertTrue(Files.readString(globalFile).contains("Global story\t-1200\t0"));
+        assertEquals(1, stories.list(ada).size());
+        assertEquals(1, stories.list(grace).size());
+        assertEquals(1, stories.list(null).size());
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10};
+        stories.uploadImage(ada, created.id(), "image/png", png);
+        assertArrayEquals(png, stories.image(null, created.id()).data());
+
+        Story updated = stories.update(ada, created.id(), new StoryController.StoryRequest(
+                "Changed global", "Updated contribution", "updated", "1776 CE",
+                "", null, null, "GLOBAL"));
+        assertEquals("Changed global", updated.title());
+        assertEquals(1, stories.list(ada).size());
+        stories.delete(ada, updated.id());
+        assertTrue(stories.list(ada).isEmpty());
+        assertTrue(Files.readString(globalFile).contains("Existing record"));
+        assertFalse(Files.readString(globalFile).contains("Changed global"));
     }
 
     private static HttpStatus status(Runnable action) {

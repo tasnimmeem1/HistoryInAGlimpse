@@ -27,10 +27,12 @@ final class TimelineSearch {
             if (suffix != null) value = suffix.equalsIgnoreCase("BC") || suffix.equalsIgnoreCase("BCE") ? -Math.abs(value) : Math.abs(value);
             return event.year() == value;
         }
-        String text = (event.title() + " " + event.date()).toLowerCase(Locale.ROOT);
+        String text = (event.title() + " " + event.date() + " " + event.description() + " "
+                + event.storyTags() + " " + event.storyAuthor() + " " + event.placeName())
+                .toLowerCase(Locale.ROOT);
         return Arrays.stream(query.split("\\s+")).allMatch(text::contains);
     }
-    static HBox toolbar(ScrollPane scroll, Pane chart, Consumer<HistoricalEvent> open) {
+    static HBox toolbar(ScrollPane scroll, Pane chart, Consumer<HistoricalEvent> open, Runnable browseHistory) {
         TextField search = new TextField();
         search.setId("timeline-search");
         search.setPromptText("Search era name or year");
@@ -40,11 +42,11 @@ final class TimelineSearch {
         submit.setMinWidth(Region.USE_PREF_SIZE);
         MenuButton menu = new MenuButton("☰"); menu.setId("timeline-menu");
         menu.setAccessibleText("History menu");
-        MenuItem newHistory = new MenuItem("Enter new history");
-        newHistory.setDisable(true);
+        MenuItem browse = new MenuItem("Browse history and stories");
+        browse.setOnAction(event -> browseHistory.run());
         Menu recent = new Menu("Last search");
         MenuItem account = new MenuItem("Your account"); account.setDisable(true);
-        menu.getItems().addAll(newHistory, recent, account);
+        menu.getItems().addAll(browse, recent, account);
         ContextMenu results = new ContextMenu();
         results.setId("timeline-search-results");
         Rectangle highlight = new Rectangle();

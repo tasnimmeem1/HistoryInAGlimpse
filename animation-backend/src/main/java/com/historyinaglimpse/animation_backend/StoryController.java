@@ -17,7 +17,8 @@ public class StoryController {
     }
 
     public record StoryRequest(String title, String content, String tags,
-                               String historicalDate, String placeName, Double latitude, Double longitude) { }
+                               String historicalDate, String placeName, Double latitude,
+                               Double longitude, String scope) { }
 
     public record ImageUpload(String contentType, byte[] data) { }
 
