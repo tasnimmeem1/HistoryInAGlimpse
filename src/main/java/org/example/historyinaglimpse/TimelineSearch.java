@@ -115,7 +115,9 @@ final class TimelineSearch {
                 String[] f = line.split("\t", -1);
                 if (f.length >= 4 && (f[0].equals("HOTSPOT") || f[0].equals("EVENT_CARD"))
                         && Integer.parseInt(f[1]) == index) {
-                    double x=Double.parseDouble(f[2]), y=Double.parseDouble(f[3]), w=Double.parseDouble(f[4]), h=Double.parseDouble(f[5]);
+                    double x = Double.parseDouble(f[2]), y = Double.parseDouble(f[3]);
+                    double w = f[0].equals("EVENT_CARD") ? 130 : Double.parseDouble(f[4]);
+                    double h = f[0].equals("EVENT_CARD") ? 92 : Double.parseDouble(f[5]);
                     highlight.setX(x); highlight.setY(y); highlight.setWidth(w); highlight.setHeight(h);
                     highlight.setVisible(true); highlight.toFront();
                     double scale = chart.getTransforms().isEmpty() ? 1 : chart.getTransforms().get(0).getMxx();
