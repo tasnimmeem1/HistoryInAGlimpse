@@ -15,6 +15,7 @@ public record Story(
         Double latitude,
         Double longitude,
         boolean hasImage,
+        String scope,
         @JsonAlias("created_at") String createdAt,
         @JsonAlias("updated_at") String updatedAt) {
 }

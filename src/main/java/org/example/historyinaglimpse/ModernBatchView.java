@@ -1,14 +1,16 @@
 package org.example.historyinaglimpse;
 import com.fasterxml.jackson.databind.JsonNode;import javafx.animation.*;import javafx.application.Platform;import javafx.geometry.Insets;import javafx.scene.Node;import javafx.scene.control.*;import javafx.scene.layout.*;import java.util.*;
-/** Shared shell: illustrations on the left, an empty peer-owned panel on the right. */
+/** Shared shell: illustrations on the left and the historical overview on the right. */
 final class ModernBatchView extends BorderPane implements AutoCloseable {
  final TabPane tabs=new TabPane();private final String id;private final AmbientAudio audio;private final StackPane left=new StackPane();private final List<Runnable> disposers=new ArrayList<>(),pauses=new ArrayList<>();private boolean closed;
- ModernBatchView(String id,String title,Runnable back){this(id,title,back,null);}
- ModernBatchView(String id,String title,Runnable back,AmbientAudio supplied){
+ ModernBatchView(String id,String title,Runnable back){this(id,title,"","",back,null);}
+ ModernBatchView(String id,String title,Runnable back,AmbientAudio supplied){this(id,title,"","",back,supplied);}
+ ModernBatchView(String id,String title,String date,String description,Runnable back){this(id,title,date,description,back,null);}
+ ModernBatchView(String id,String title,String date,String description,Runnable back,AmbientAudio supplied){
   this.id=id;setStyle("-fx-background-color:#f5f0e6;-fx-font-family:'Georgia';");ToggleButton mute=new ToggleButton("Mute ambiance");mute.setId("batch-mute");
   audio=supplied!=null?supplied:new CloudBirdAudio(message->mute.setTooltip(new Tooltip(message)),"/api/era-scenes/"+id+"/audio");mute.setOnAction(e->{if(mute.isSelected()){audio.pause();mute.setText("Play ambiance");}else{audio.play();mute.setText("Mute ambiance");}});
   Button exit=new Button("← Back to chart");exit.setOnAction(e->back.run());Label heading=new Label(title);heading.setWrapText(true);heading.setStyle("-fx-font-size:22px;-fx-font-weight:bold;-fx-text-fill:#193c49;");Slider volume=new Slider(0,1,.45);volume.setPrefWidth(95);volume.setAccessibleText("Ambiance volume");volume.valueProperty().addListener((o,a,b)->audio.setVolume(b.doubleValue()));FlowPane bar=new FlowPane(12,8,exit,heading,mute,new Label("Volume"),volume);bar.setPadding(new Insets(12));setTop(bar);
-  left.setMinWidth(0);StackPane blank=new StackPane();blank.setId("reserved-history-panel");blank.setMinWidth(220);blank.setStyle("-fx-background-color:#f4ead3;");SplitPane split=new SplitPane(left,blank);split.setDividerPositions(.58);setCenter(split);
+  left.setMinWidth(0);StackPane reading=new StackPane(HistoricalOverview.create(title,date,description));reading.setId("reserved-history-panel");reading.setMinWidth(220);SplitPane split=new SplitPane(left,reading);split.setDividerPositions(.58);setCenter(split);
   tabs.setId("modern-entry-tabs");tabs.setMinWidth(0);tabs.getSelectionModel().selectedIndexProperty().addListener((o,a,b)->{int i=a.intValue();if(i>=0&&i<pauses.size())pauses.get(i).run();activate();});load();audio.setVolume(.45);audio.play();
  }
  private void load(){left.getChildren().setAll(new Label("Loading entry…"));BatchMedia.metadata(id).whenComplete((row,error)->Platform.runLater(()->{if(closed)return;if(error!=null){Button retry=new Button("Try again");retry.setOnAction(e->load());left.getChildren().setAll(new VBox(12,new Label("Entry could not be loaded. Check the backend and SQL setup."),retry));return;}build(row.path("settings"));}));}

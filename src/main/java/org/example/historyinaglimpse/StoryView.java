@@ -44,6 +44,7 @@ public final class StoryView extends StackPane {
     private final TextField placeName = new TextField();
     private final TextField latitude = new TextField();
     private final TextField longitude = new TextField();
+    private final ComboBox<String> scope = new ComboBox<>();
     private final Label imageName = new Label("No image selected");
     private final ImageView imagePreview = new ImageView();
     private final Label formMessage = new Label();
@@ -75,6 +76,10 @@ public final class StoryView extends StackPane {
         latitude.setPromptText("Latitude (−90 to 90)");
         longitude.setId("story-longitude");
         longitude.setPromptText("Longitude (−180 to 180)");
+        scope.setId("story-scope");
+        scope.getItems().setAll("Global timeline", "Personal");
+        scope.setValue("Global timeline");
+        scope.setMaxWidth(Double.MAX_VALUE);
         imagePreview.setId("story-image-preview");
         imagePreview.setPreserveRatio(true);
         imagePreview.setFitWidth(460);
@@ -100,6 +105,10 @@ public final class StoryView extends StackPane {
         entries.setPadding(new Insets(0, 0, 20, 0));
         showList();
         refresh();
+    }
+
+    private static String scopeLabel(String scope) {
+        return "GLOBAL".equalsIgnoreCase(scope) ? "Global" : "Personal";
     }
 
     private void showList() {
@@ -131,6 +140,7 @@ public final class StoryView extends StackPane {
                             .sorted(Comparator.comparing(Session.Story::createdAt,
                                     Comparator.nullsLast(Comparator.reverseOrder())))
                             .toList();
+                    EventCatalog.syncStories(stories);
                     updateTagChoices();
                     listMessage.setText("");
                     renderEntries();
@@ -181,16 +191,19 @@ public final class StoryView extends StackPane {
         card.getStyleClass().add("form-card");
         card.setMaxWidth(860);
         card.getChildren().get(1).getStyleClass().add("form-hint");
-        card.getChildren().addAll(tagLabels(story.tags()), imageLink(story));
+        Label visibility = note("Visibility: " + scopeLabel(story.scope()));
+        visibility.getStyleClass().add("form-hint");
+        card.getChildren().addAll(visibility, tagLabels(story.tags()), imageLink(story));
         Button read = new Button("Read story");
         read.setOnAction(e -> showDetail(story));
         HBox actions = new HBox(8, read);
         if (isAuthor(story)) {
             Button edit = new Button("Edit");
             edit.setOnAction(e -> showEditor(story, true));
+            Button visibilityAction = visibilityAction(story);
             Button delete = new Button("Delete");
             delete.setOnAction(e -> confirmDelete(story));
-            actions.getChildren().addAll(edit, delete);
+            actions.getChildren().addAll(edit, visibilityAction, delete);
         }
         card.getChildren().add(actions);
         return card;
@@ -205,7 +218,8 @@ public final class StoryView extends StackPane {
         VBox timestamps = new VBox(5,
                 note("Historical date: " + story.historicalDate()),
                 note("Published " + formatTimestamp(story.createdAt())),
-                note("Last updated " + formatTimestamp(story.updatedAt())));
+                note("Last updated " + formatTimestamp(story.updatedAt())),
+                note("Visibility: " + scopeLabel(story.scope())));
         timestamps.getStyleClass().add("form-hint");
         VBox card = new VBox(14, heading, byline, timestamps, tagLabels(story.tags()),
                 imageLink(story), new Separator(), note(story.content()));
@@ -217,9 +231,10 @@ public final class StoryView extends StackPane {
         if (isAuthor(story)) {
             Button edit = new Button("Edit story");
             edit.setOnAction(e -> showEditor(story, true));
+            Button visibilityAction = visibilityAction(story);
             Button delete = new Button("Delete story");
             delete.setOnAction(e -> confirmDelete(story));
-            actions.getChildren().addAll(edit, delete);
+            actions.getChildren().addAll(edit, visibilityAction, delete);
         }
         VBox page = new VBox(16, actions, card);
         page.setPadding(new Insets(10));
@@ -241,6 +256,9 @@ public final class StoryView extends StackPane {
         placeName.setText(story == null || story.placeName() == null ? "" : story.placeName());
         latitude.setText(story == null || story.latitude() == null ? "" : story.latitude().toString());
         longitude.setText(story == null || story.longitude() == null ? "" : story.longitude().toString());
+        scope.setValue(story == null || "GLOBAL".equalsIgnoreCase(story.scope())
+                ? "Global timeline" : "Personal");
+        scope.setDisable(false);
         pendingImage = null;
         pendingImageType = null;
         imageName.setText(story != null && story.hasImage()
@@ -256,8 +274,17 @@ public final class StoryView extends StackPane {
         });
         Button chooseImage = new Button("Choose historical picture…");
         chooseImage.setOnAction(e -> chooseImage());
+        VBox placeField = new VBox(4, new Label("Place name"), placeName);
+        VBox latitudeField = new VBox(4, new Label("Latitude (−90 to 90)"), latitude);
+        VBox longitudeField = new VBox(4, new Label("Longitude (−180 to 180)"), longitude);
+        HBox coordinates = new HBox(10, latitudeField, longitudeField);
+        HBox.setHgrow(latitudeField, javafx.scene.layout.Priority.ALWAYS);
+        HBox.setHgrow(longitudeField, javafx.scene.layout.Priority.ALWAYS);
         VBox card = new VBox(12, heading, hint, title, historicalDate, content, tags,
-                new Label("Optional map pin"), placeName, new HBox(10, latitude, longitude),
+                new Label("Who can see this story?"), scope,
+                new Label("Global stories are added to the shared timeline TSV. Personal stories are stored only in your local backend database."),
+                new Label("Optional map pin"), placeField,
+                new Label("Enter coordinates separately in decimal degrees."), coordinates,
                 new HBox(10, chooseImage, imageName), imagePreview, formMessage,
                 new HBox(10, save, cancel));
         card.getStyleClass().add("form-card");
@@ -291,7 +318,7 @@ public final class StoryView extends StackPane {
             return;
         }
         if ((lat == null) != (lon == null)) {
-            showError(formMessage, "Enter both coordinates for a map pin.");
+            showError(formMessage, "Enter latitude and longitude in their separate fields to add a map pin.");
             return;
         }
         if (lat != null && (lat < -90 || lat > 90 || lon < -180 || lon > 180)) {
@@ -308,22 +335,23 @@ public final class StoryView extends StackPane {
         String contentValue = content.getText();
         String tagsValue = tags.getText();
         String dateValue = historicalDate.getText();
+        String scopeValue = "Personal".equals(scope.getValue()) ? "PERSONAL" : "GLOBAL";
         String placeValue = placeName.getText();
         byte[] imageBytes = pendingImage;
         String imageType = pendingImageType;
         Session.async(() -> {
                     Session.Story saved = current == null
                             ? Session.createStory(titleValue, contentValue, tagsValue, dateValue,
-                            placeValue, lat, lon)
+                            placeValue, lat, lon, scopeValue)
                             : Session.updateStory(current.id(), titleValue, contentValue, tagsValue, dateValue,
-                            placeValue, lat, lon);
+                            placeValue, lat, lon, scopeValue);
                     String imageError = null;
                     if (imageBytes != null) {
                         try {
                             Session.uploadStoryImage(saved.id(), imageType, imageBytes);
                             saved = new Session.Story(saved.id(), saved.authorUsername(), saved.authorDisplayName(),
                                     saved.title(), saved.content(), saved.tags(), saved.historicalDate(),
-                                    saved.placeName(), saved.latitude(), saved.longitude(), true,
+                                    saved.placeName(), saved.latitude(), saved.longitude(), true, saved.scope(),
                                     saved.createdAt(), saved.updatedAt());
                         } catch (ApiClient.ApiException ex) {
                             imageError = ex.getMessage();
@@ -335,9 +363,11 @@ public final class StoryView extends StackPane {
                     save.setDisable(false);
                     Session.Story story = result.story();
                     stories = new ArrayList<>(stories);
-                    stories.removeIf(existing -> existing.id().equals(story.id()));
+                    stories.removeIf(existing -> existing.id().equals(story.id())
+                            || current != null && existing.id().equals(current.id()));
                     stories.add(0, story);
                     updateTagChoices();
+                    EventCatalog.syncStories(stories);
                     if (result.imageError() == null) listMessage.setText("");
                     showDetail(story);
                     if (result.imageError() != null) {
@@ -354,6 +384,44 @@ public final class StoryView extends StackPane {
                 });
     }
 
+    private Button visibilityAction(Session.Story story) {
+        boolean currentlyGlobal = "GLOBAL".equalsIgnoreCase(story.scope());
+        Button action = new Button(currentlyGlobal ? "Make personal" : "Make global");
+        action.setOnAction(event -> {
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
+            confirmation.setTitle("Change story visibility");
+            confirmation.setHeaderText(currentlyGlobal
+                    ? "Remove this story from the global timeline?"
+                    : "Publish this story to the global timeline?");
+            confirmation.setContentText(currentlyGlobal
+                    ? "Only you will be able to see it."
+                    : "It will be visible to everyone.");
+            if (confirmation.showAndWait().orElse(null) != javafx.scene.control.ButtonType.OK) return;
+            action.setDisable(true);
+            String targetScope = currentlyGlobal ? "PERSONAL" : "GLOBAL";
+            Session.async(() -> Session.updateStory(story.id(), story.title(), story.content(), story.tags(),
+                            story.historicalDate(), story.placeName(), story.latitude(), story.longitude(), targetScope),
+                    updated -> {
+                        stories = new ArrayList<>(stories);
+                        stories.removeIf(existing -> existing.id().equals(story.id())
+                                || existing.id().equals(updated.id()));
+                        stories.add(0, updated);
+                        updateTagChoices();
+                        EventCatalog.syncStories(stories);
+                        showDetail(updated);
+                    },
+                    error -> {
+                        action.setDisable(false);
+                        Alert failure = new Alert(Alert.AlertType.ERROR);
+                        failure.setTitle("Visibility change failed");
+                        failure.setHeaderText("The story's visibility was not changed.");
+                        failure.setContentText(error);
+                        failure.showAndWait();
+                    });
+        });
+        return action;
+    }
+
     private void confirmDelete(Session.Story story) {
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION);
         confirmation.setTitle("Delete story");
@@ -367,6 +435,7 @@ public final class StoryView extends StackPane {
                 done -> {
                     stories = stories.stream().filter(existing -> !existing.id().equals(story.id())).toList();
                     updateTagChoices();
+                    EventCatalog.syncStories(stories);
                     showList();
                     showNotice(listMessage, "The story was deleted.");
                 },

@@ -18,7 +18,8 @@ A JavaFX desktop application for exploring history through timelines and animate
 | Desktop application | Java 25, JavaFX |
 | Backend | Spring Boot, Java 21 or newer |
 | Account and saved-record data | Supabase Postgres |
-| Shared-story storage | Local H2 database |
+| Personal-story storage | Local H2 database |
+| Global-story storage | `src/main/resources/expanded-events.tsv` |
 | Scene media | Supabase Storage |
 
 ## Run the application
@@ -49,7 +50,7 @@ Saved records are attached automatically to the account currently signed in; use
 
 If saved records are unavailable, check that `sql/app_users.sql` has been run and that the backend has `SUPABASE_SECRET_KEY` configured. The app shows a general message; technical setup details belong in the backend configuration.
 
-Accounts and saved records are stored in Supabase. Shared stories use a local H2 database at `~/history-in-a-glimpse-stories.mv.db`, so they are available only to users connected to that backend machine. Restarting the backend signs users out.
+Accounts and saved records are stored in Supabase. Choose **Personal** when writing a story to keep it in the backend's local H2 database at `~/history-in-a-glimpse-stories.mv.db`; only its author can see it. Choose **Global timeline** to append it to `src/main/resources/expanded-events.tsv`, where everyone can browse it. Both choices add the dated story to timeline search and the event library. Global story pictures are kept in the backend's H2 database, while the story text and metadata are stored in the TSV. Set `history.global-events-file` to override the TSV path if the backend process does not have write access to the project resources. Restarting the backend signs users out.
 
 ## Supabase scene media
 
@@ -74,4 +75,3 @@ Google sign-in is hidden unless the backend is configured. Create a Desktop OAut
 The backend provides account, profile, historical-record, saved-selection, story, and scene-media APIs under `/api`. The desktop client uses `ApiClient` for requests and `Session.async(...)` for background work so the JavaFX window remains responsive.
 
 See `docs/` for artwork credits, map sources, dates, and history-editing guidance.
-

@@ -6,6 +6,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.HBox;
+import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import java.io.*;
@@ -17,11 +18,7 @@ import java.util.regex.Pattern;
 /** Search the timeline without changing stable event indexes or scene settings. */
 final class TimelineSearch {
     private static final Pattern YEAR = Pattern.compile("^(-?\\d{1,7})\\s*(BCE|BC|CE|AD)?$", Pattern.CASE_INSENSITIVE);
-    static boolean included(HistoricalEvent event) {
-        return !event.title().toLowerCase(Locale.ROOT).contains("human genome project");
-    }
     static boolean matches(HistoricalEvent event, String input) {
-        if (!included(event)) return false;
         String query = input.trim().toLowerCase(Locale.ROOT);
         if (query.isEmpty()) return true;
         var year = YEAR.matcher(query);
@@ -31,10 +28,12 @@ final class TimelineSearch {
             if (suffix != null) value = suffix.equalsIgnoreCase("BC") || suffix.equalsIgnoreCase("BCE") ? -Math.abs(value) : Math.abs(value);
             return event.year() == value;
         }
-        String text = (event.title() + " " + event.date()).toLowerCase(Locale.ROOT);
+        String text = (event.title() + " " + event.date() + " " + event.description() + " "
+                + event.storyTags() + " " + event.storyAuthor() + " " + event.placeName())
+                .toLowerCase(Locale.ROOT);
         return Arrays.stream(query.split("\\s+")).allMatch(text::contains);
     }
-    static HBox toolbar(ScrollPane scroll, Pane chart, Consumer<HistoricalEvent> open) {
+    static HBox toolbar(ScrollPane scroll, Pane chart, Consumer<HistoricalEvent> open, Runnable browseHistory) {
         TextField search = new TextField();
         search.setId("timeline-search");
         search.setPromptText("Search era name or year");
@@ -44,11 +43,11 @@ final class TimelineSearch {
         submit.setMinWidth(Region.USE_PREF_SIZE);
         MenuButton menu = new MenuButton("☰"); menu.setId("timeline-menu");
         menu.setAccessibleText("History menu");
-        MenuItem newHistory = new MenuItem("Enter new history");
-        newHistory.setDisable(true);
+        MenuItem browse = new MenuItem("Browse history and stories");
+        browse.setOnAction(event -> browseHistory.run());
         Menu recent = new Menu("Last search");
         MenuItem account = new MenuItem("Your account"); account.setDisable(true);
-        menu.getItems().addAll(newHistory, recent, account);
+        menu.getItems().addAll(browse, recent, account);
         ContextMenu results = new ContextMenu();
         results.setId("timeline-search-results");
         Rectangle highlight = new Rectangle();
@@ -111,14 +110,32 @@ final class TimelineSearch {
     }
     private static boolean locate(ScrollPane scroll, Pane chart, Rectangle highlight, HistoricalEvent selected) {
         int index = EventCatalog.EVENTS.indexOf(selected);
+        String markerId = selected.storyId() == null
+                ? "timeline-event-card-" + index
+                : "timeline-event-card-story-" + selected.storyId();
+        Node card = chart.getChildren().stream()
+                .filter(node -> markerId.equals(node.getId())).findFirst().orElse(null);
+        if (card != null) {
+            var bounds = card.getBoundsInParent();
+            double x = bounds.getMinX();
+            highlight.setX(x - 8); highlight.setY(bounds.getMinY() - 8);
+            highlight.setWidth(bounds.getWidth() + 16);
+            highlight.setHeight(bounds.getHeight() + 16);
+            highlight.setVisible(true); highlight.toFront();
+            scrollTo(scroll, chart, x, bounds.getWidth());
+            return true;
+        }
         try (var stream = TimelineSearch.class.getResourceAsStream("/chart-layout.tsv")) {
             if (stream == null) return false;
             var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] f = line.split("\t", -1);
-                if (f.length >= 6 && f[0].equals("HOTSPOT") && Integer.parseInt(f[1]) == index) {
-                    double x=Double.parseDouble(f[2]), y=Double.parseDouble(f[3]), w=Double.parseDouble(f[4]), h=Double.parseDouble(f[5]);
+                if (f.length >= 6 && f[0].equals("HOTSPOT")
+                        && Integer.parseInt(f[1]) == index) {
+                    double x = Double.parseDouble(f[2]), y = Double.parseDouble(f[3]);
+                    double w = Double.parseDouble(f[4]);
+                    double h = Double.parseDouble(f[5]);
                     highlight.setX(x); highlight.setY(y); highlight.setWidth(w); highlight.setHeight(h);
                     highlight.setVisible(true); highlight.toFront();
                     double scale = chart.getTransforms().isEmpty() ? 1 : chart.getTransforms().get(0).getMxx();
@@ -130,6 +147,14 @@ final class TimelineSearch {
             }
         } catch (IOException | NumberFormatException ex) { highlight.setVisible(false); }
         return false;
+    }
+
+    private static void scrollTo(ScrollPane scroll, Pane chart, double x, double width) {
+        double scale = chart.getTransforms().isEmpty() ? 1 : chart.getTransforms().get(0).getMxx();
+        double viewport = scroll.getViewportBounds().getWidth();
+        double overflow = scroll.getContent().getBoundsInLocal().getWidth() - viewport;
+        scroll.setHvalue(overflow <= 0 ? 0
+                : Math.max(0, Math.min(1, ((x + width / 2) * scale - viewport / 2) / overflow)));
     }
     /** Search history exists only in memory for this running application. */
     static final class RecentSearches {

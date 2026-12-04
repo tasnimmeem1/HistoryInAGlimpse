@@ -27,12 +27,18 @@ final class NewtonLawsView extends BorderPane implements AutoCloseable {
         this(back, null);
     }
     NewtonLawsView(Runnable back, AmbientAudio audio) {
+        this("Newton’s laws of motion", "Principia · 1687", "", back, audio);
+    }
+    NewtonLawsView(String titleText, String dateText, String description, Runnable back) {
+        this(titleText, dateText, description, back, null);
+    }
+    NewtonLawsView(String titleText, String dateText, String description, Runnable back, AmbientAudio audio) {
         ambiance=audio != null ? audio : new CloudBirdAudio(audioStatus::setText, "/api/era-scenes/newtons-laws/audio");
         setStyle("-fx-background-color:#f5f0e6;-fx-font-family:'Georgia';");
         Button returnButton=new Button("← Back to chart"); returnButton.setOnAction(e->back.run());
         returnButton.setId("newton-back");
-        Label title=new Label("Newton’s laws of motion");title.setStyle("-fx-font-size:23px;-fx-font-weight:bold;-fx-text-fill:#193c49;");
-        Label year=new Label("Principia · 1687");year.setStyle("-fx-text-fill:#75634a;");
+        Label title=new Label(titleText);title.setStyle("-fx-font-size:23px;-fx-font-weight:bold;-fx-text-fill:#193c49;");
+        Label year=new Label(dateText);year.setStyle("-fx-text-fill:#75634a;");
         VBox heading=new VBox(3,title,year);
         ToggleButton mute=new ToggleButton("Mute ambiance");mute.setId("newton-mute");
         mute.setOnAction(e->{if(mute.isSelected()){ambiance.pause();mute.setText("Play ambiance");}else{ambiance.play();mute.setText("Mute ambiance");}});
@@ -43,9 +49,8 @@ final class NewtonLawsView extends BorderPane implements AutoCloseable {
         String[] names={"1 · Inertia","2 · Force and acceleration","3 · Action and reaction"};
         for(int i=1;i<=3;i++){Experiment ex=new Experiment(i);experiments.add(ex);Tab tab=new Tab(names[i-1],ex);tab.setClosable(false);tabs.getTabs().add(tab);}
         tabs.setId("newton-law-tabs");
-        // Reserved for the teammate responsible for historical content.
-        StackPane reading=new StackPane();reading.setId("reserved-history-panel");
-        reading.setStyle("-fx-background-color:#f4ead3;");reading.setMinWidth(220);
+        StackPane reading=new StackPane(HistoricalOverview.create(titleText,dateText,description));reading.setId("reserved-history-panel");
+        reading.setMinWidth(220);
         tabs.setMinWidth(0);SplitPane split=new SplitPane(tabs,reading);split.setId("newton-story-split");split.setDividerPositions(.58);setCenter(split);
         tabs.getSelectionModel().selectedIndexProperty().addListener((o,a,b)->{experiments.get(a.intValue()).pause();previous=0;});
         ambiance.setVolume(.45);ambiance.play();audioStatus.setText("One shared ambiance track · continuous across tabs");
