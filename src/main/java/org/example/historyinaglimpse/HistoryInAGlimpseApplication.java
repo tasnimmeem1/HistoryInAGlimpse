@@ -144,8 +144,8 @@ public class HistoryInAGlimpseApplication extends Application {
             return;
         }
         boolean storyEvent = event.storyId() != null;
-        boolean campScene = !storyEvent && EventCatalog.EVENTS.indexOf(event) == 11;
-        boolean farmingScene = !storyEvent && EventCatalog.EVENTS.indexOf(event) == 13;
+        boolean campScene = !storyEvent && event.title().equals("Stone Age life");
+        boolean farmingScene = !storyEvent && event.title().equals("Early farming in the Levant");
         String cloudSceneId = CloudEraCatalog.sceneId(event);
         boolean animatedScene = !storyEvent && (campScene || farmingScene || !cloudSceneId.isBlank());
 

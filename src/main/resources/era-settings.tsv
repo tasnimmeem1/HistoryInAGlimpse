@@ -1,87 +1,64 @@
-0	Nile Valley	Egyptian kingdoms developed along the Nile in northeastern Africa. Kingdom dates describe political periods; the locator marks the Nile setting.	31,30,Nile Valley
-1	Iran and the ancient Near East	Iranian empires connected territories of the ancient Near East. Persepolis was an Achaemenid royal center; Parthian and Sasanian settings refer to later periods.	52.9,29.9,Persepolis / Iran
-2	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-3	Roman Mediterranean	Rome was the imperial center of a Mediterranean state. The territory changed over time, and 476 CE refers conventionally to the end of the western empire.	12.5,41.9,Rome
-4	Roman Mediterranean	Rome was the imperial center of a Mediterranean state. The territory changed over time, and 476 CE refers conventionally to the end of the western empire.	12.5,41.9,Rome
-5	Hijrah · Mecca and Medina	The Hijrah connects Mecca and Medina in the Arabian Peninsula. This map marks the destination, Medina, rather than the later extent of Islamic empires.	39.826,21.423,Mecca;39.61,24.47,Medina
-6	Mongolian steppe	The unification associated with Genghis Khan began in the Mongolian steppe. The empire expanded later; this locator does not portray its maximum extent as its founding borders.	103,47,Mongolian steppe
-7	Eastern Mediterranean	Constantinople linked Europe and Asia. The eastern Roman chronology ends with its Ottoman conquest in 1453.	29,41,Constantinople
-8	Mughal founding · northern India	The 1526 founding event is associated with the First Battle of Panipat. The map locates Panipat and nearby centers; it does not show the much larger empire of later reigns.	76.969,29.391,Panipat;77.209,28.614,Delhi;78.008,27.176,Agra
-9	Atlantic North America	The Declaration of Independence was adopted in Philadelphia. The event concerns the thirteen British colonies; the map marks the meeting location rather than present-day United States borders.	-75.2,40,Philadelphia
-10	France	The French Revolution began in France, with major early events in Paris. The locator places the city in western Europe.	2.3,48.9,Paris
-11	Regional prehistory	Stone Age life and tools occurred in many regions at different times. There is no single world capital or one universal Stone Age border. The markers illustrate the regional nature of prehistoric study.	20,5,Africa;85,40,Asia;-3,50,Europe
-12	Regional prehistory	Stone Age life and tools occurred in many regions at different times. There is no single world capital or one universal Stone Age border. The markers illustrate the regional nature of prehistoric study.	20,5,Africa;85,40,Asia;-3,50,Europe
-13	Levant	Early farming communities in the Levant predate the city-state chronology. Farming developed at different times elsewhere.	35,32,Levant
-14	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
-15	Indus region	The Indus civilization developed in present-day Pakistan and northwestern India. Its cities include Harappa and Mohenjo-daro; modern country boundaries are not shown.	68.3,27.3,Indus cities
-16	Mesoamerica	Classic Maya cities flourished in parts of present-day Mexico and Central America. Maya history extends beyond the selected Classic period.	-89.6,17.2,Maya region
-17	Nile Valley	Egyptian kingdoms developed along the Nile in northeastern Africa. Kingdom dates describe political periods; the locator marks the Nile setting.	31,30,Nile Valley
-18	Nile Valley	Egyptian kingdoms developed along the Nile in northeastern Africa. Kingdom dates describe political periods; the locator marks the Nile setting.	31,30,Nile Valley
-19	Nile Valley	Egyptian kingdoms developed along the Nile in northeastern Africa. Kingdom dates describe political periods; the locator marks the Nile setting.	31,30,Nile Valley
-20	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
-21	Indus region	The Indus civilization developed in present-day Pakistan and northwestern India. Its cities include Harappa and Mohenjo-daro; modern country boundaries are not shown.	68.3,27.3,Indus cities
-22	Parthian setting	The Parthian period covers changing territories across Iran and Mesopotamia. This regional locator is not a map of Parthian frontiers.	55,35,Iranian plateau;44.58,33.09,Ctesiphon
-23	Sasanian setting	Ctesiphon was a Sasanian imperial center. A location marker does not reconstruct the empire’s changing frontiers.	44.58,33.09,Ctesiphon;52.89,29.88,Fars region
-24	Roman Mediterranean	Rome was the imperial center of a Mediterranean state. The territory changed over time, and 476 CE refers conventionally to the end of the western empire.	12.5,41.9,Rome
-25	Eastern Mediterranean	Constantinople linked Europe and Asia. The eastern Roman chronology ends with its Ottoman conquest in 1453.	29,41,Constantinople
-26	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-27	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-28	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-29	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-30	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-31	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-32	Mesoamerica	Classic Maya cities flourished in parts of present-day Mexico and Central America. Maya history extends beyond the selected Classic period.	-89.6,17.2,Maya region
-33	Early Ottoman setting	The Ottoman state originated in northwestern Anatolia. Sogut and Bursa provide early geographic context; Constantinople became an Ottoman capital only after 1453.	30.184,40.014,Sogut;29.06,40.19,Bursa
-34	Mughal centers	South Asian political and cultural periods included distinct dynasties and centers. Mughal, Gupta and Mauryan territories were different; this map shows their regional setting.	77.209,28.614,Delhi;78.008,27.176,Agra;74.344,31.55,Lahore
-35	Greek Mediterranean	Greek communities developed around the Aegean and through wider Mediterranean contacts. The locator marks the Aegean setting; it does not present all Greek communities as one empire.	23,38,Aegean world
-36	Abbasid centers	The Abbasid period included important centers at Baghdad and Samarra. Authority changed across this long range; the locator marks Baghdad rather than an unchanging empire.	44.4,33.3,Baghdad
-37	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
-38	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
-39	European printing	Gutenberg’s European printing development is associated with Mainz. Printing had earlier histories in East Asia.	8.3,50,Mainz
-40	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
-41	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
-42	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
-43	Northern England	The Stockton and Darlington Railway opened in northern England in 1825.	-1.5,54.5,Stockton / Darlington
-44	France and Britain	The public emergence of photography in 1839 involved different processes and experimenters, notably in France and Britain.	2.3,48.9,Paris / France
-45	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
-46	United States during the Civil War	Lincoln issued the Emancipation Proclamation in Washington. Its legal scope covered areas in rebellion, not every place within the modern United States.	-77,38.9,Washington
-47	United States	Bell’s telephone patent marks one milestone in a wider history of electrical communication.	-71.1,42.4,Boston setting
-48	United States	Edison’s electric-lighting work is associated with Menlo Park, New Jersey. Other inventors also contributed to electric lighting.	-74.3,40.6,Menlo Park
-49	Phoenician coastal cities	Independent coastal cities formed a network of maritime traders, rather than a single bounded country. These Levantine ports existed before the selected first-millennium BCE setting; later western colonies are not shown as if they already existed in 1000 BCE.	35.196,33.271,Tyre;35.373,33.563,Sidon;35.648,34.123,Byblos;35.858,34.856,Arwad
-50	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
-51	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
-52	Iran and the ancient Near East	Iranian empires connected territories of the ancient Near East. Persepolis was an Achaemenid royal center; Parthian and Sasanian settings refer to later periods.	52.9,29.9,Persepolis / Iran
-53	Greek Mediterranean	Greek communities developed around the Aegean and through wider Mediterranean contacts. The locator marks the Aegean setting; it does not present all Greek communities as one empire.	23,38,Aegean world
-54	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-55	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
-56	Horn of Africa	Aksum’s inland centers connected through Adulis to Red Sea trade. It was an African trading empire with links to the wider ancient world.	38.7,14.1,Aksum
-57	South Asia	South Asian political and cultural periods included distinct dynasties and centers. Mughal, Gupta and Mauryan territories were different; this map shows their regional setting.	78,25,South Asia
-58	South Asia	South Asian political and cultural periods included distinct dynasties and centers. Mughal, Gupta and Mauryan territories were different; this map shows their regional setting.	78,25,South Asia
-59	Low Countries	Medieval towns of the Low Countries produced and exchanged textiles. This is a regional context, not one precisely dated founding event.	4.4,51,Low Countries
-60	Italian cities	Fifteenth-century Italian workshops served varied patrons. Florence and other cities contributed to Renaissance painting and portraiture.	11.3,43.8,Florence / Italy
-61	Akkadian Mesopotamia	Approximate geographic context of Akkadian expansion; markers show places, not precise borders.	44.4,33.3,Mesopotamia;46.1,31.3,Ur;44.4,32.5,Kish
-62	Hittite kingdom and empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	34.62,40.02,Hattusha;38.02,36.83,Carchemish;36.52,34.56,Kadesh
-63	Ghana / Wagadu Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-10.8,15.7,Western Sahel;-8.0,14.0,Upper Niger region
-64	Mali Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-4.5,14.0,Middle Niger region;-3.01,16.77,Timbuktu;-4.56,13.9,Jenne
-65	Songhay Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-0.05,16.27,Gao;-3.01,16.77,Timbuktu;-4.0,14.0,Niger River region
-66	Khmer / Angkor Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	103.86,13.41,Angkor;104.92,11.56,Lower Mekong region
-67	Aztec Triple Alliance	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-99.13,19.43,Tenochtitlan;-98.88,19.51,Texcoco;-99.19,19.46,Tlacopan
-68	Inca imperial expansion	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-71.97,-13.52,Cuzco;-78.51,-7.16,Cajamarca;-78.5,-0.18,Northern Andes
-69	Tokugawa shogunate	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	139.69,35.68,Edo;135.77,35.01,Kyoto;135.5,34.69,Osaka
-70	Hattusha becomes the Hittite capital	Geographic context for this event; markers show selected places, not borders.	34.62,40.02,Hattusha;38.02,36.83,Carchemish;36.52,34.56,Kadesh
-71	Fall of Tenochtitlan	Geographic context for this event; markers show selected places, not borders.	-99.13,19.43,Tenochtitlan;-98.88,19.51,Texcoco;-99.19,19.46,Tlacopan
-72	Spanish conquest period begins in the Andes	Geographic context for this event; markers show selected places, not borders.	-71.97,-13.52,Cuzco;-78.51,-7.16,Cajamarca;-78.5,-0.18,Northern Andes
-73	Tokugawa Ieyasu appointed shogun	Geographic context for this event; markers show selected places, not borders.	139.69,35.68,Edo;135.77,35.01,Kyoto;135.5,34.69,Osaka
-74	Wright brothers powered flight	Selected geographic context; markers identify places associated with this event, not territorial borders.	-75.67,36.02,Kill Devil Hills
-75	First World War	Selected geographic context; markers identify places associated with this event, not territorial borders.	2.35,48.86,Paris;13.4,52.52,Berlin;28.98,41.01,Istanbul
-76	Second World War	Selected geographic context; markers identify places associated with this event, not territorial borders.	21.01,52.23,Warsaw;13.4,52.52,Berlin;139.69,35.68,Tokyo
-77	United Nations established	Selected geographic context; markers identify places associated with this event, not territorial borders.	-122.42,37.77,San Francisco;-73.97,40.75,United Nations headquarters
-78	Apollo 11 Moon landing	Selected geographic context; markers identify places associated with this event, not territorial borders.	-80.65,28.57,Kennedy Space Center;-95.09,29.55,Johnson Space Center
-79	Web software released freely	Selected geographic context; markers identify places associated with this event, not territorial borders.	6.05,46.23,CERN
-80	Human Genome Project completed	Selected geographic context; markers identify places associated with this event, not territorial borders.	-77.1,38.99,Bethesda;0.2,52.08,Hinxton
-81	COVID-19 characterized as pandemic	Selected geographic context; markers identify places associated with this event, not territorial borders.	6.13,46.23,WHO headquarters in Geneva
-82	September 11 attacks	Selected geographic context; markers identify places associated with this event, not territorial borders.	-74.01,40.71,World Trade Center;-77.06,38.87,Pentagon;-78.9,40.05,Flight 93 Memorial
-83	Ghana gains independence	Selected geographic context; markers identify places associated with this event, not territorial borders.	-0.2,5.56,Accra
-84	Global financial crisis intensifies	Selected geographic context; markers identify places associated with this event, not territorial borders.	-74.01,40.71,New York;-0.13,51.51,London
-85	United States Civil Rights Act	Selected geographic context; markers identify places associated with this event, not territorial borders.	-77.04,38.91,Washington DC
-86	Early computer operation	Illustrative early computer hardware.	-75.193,39.952,Philadelphia
+0	Atlantic North America	The Declaration of Independence was adopted in Philadelphia. The event concerns the thirteen British colonies; the map marks the meeting location rather than present-day United States borders.	-75.2,40,Philadelphia
+1	France	The French Revolution began in France, with major early events in Paris. The locator places the city in western Europe.	2.3,48.9,Paris
+2	Regional prehistory	Stone Age life and tools occurred in many regions at different times. There is no single world capital or one universal Stone Age border. The markers illustrate the regional nature of prehistoric study.	20,5,Africa;85,40,Asia;-3,50,Europe
+3	Regional prehistory	Stone Age life and tools occurred in many regions at different times. There is no single world capital or one universal Stone Age border. The markers illustrate the regional nature of prehistoric study.	20,5,Africa;85,40,Asia;-3,50,Europe
+4	Levant	Early farming communities in the Levant predate the city-state chronology. Farming developed at different times elsewhere.	35,32,Levant
+5	Nile Valley	Egyptian kingdoms developed along the Nile in northeastern Africa. Kingdom dates describe political periods; the locator marks the Nile setting.	31,30,Nile Valley
+6	Nile Valley	Egyptian kingdoms developed along the Nile in northeastern Africa. Kingdom dates describe political periods; the locator marks the Nile setting.	31,30,Nile Valley
+7	Nile Valley	Egyptian kingdoms developed along the Nile in northeastern Africa. Kingdom dates describe political periods; the locator marks the Nile setting.	31,30,Nile Valley
+8	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
+9	Indus region	The Indus civilization developed in present-day Pakistan and northwestern India. Its cities include Harappa and Mohenjo-daro; modern country boundaries are not shown.	68.3,27.3,Indus cities
+10	Parthian setting	The Parthian period covers changing territories across Iran and Mesopotamia. This regional locator is not a map of Parthian frontiers.	55,35,Iranian plateau;44.58,33.09,Ctesiphon
+11	Sasanian setting	Ctesiphon was a Sasanian imperial center. A location marker does not reconstruct the empire’s changing frontiers.	44.58,33.09,Ctesiphon;52.89,29.88,Fars region
+12	Roman Mediterranean	Rome was the imperial center of a Mediterranean state. The territory changed over time, and 476 CE refers conventionally to the end of the western empire.	12.5,41.9,Rome
+13	Eastern Mediterranean	Constantinople linked Europe and Asia. The eastern Roman chronology ends with its Ottoman conquest in 1453.	29,41,Constantinople
+14	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+15	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+16	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+17	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+18	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+19	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+20	Mesoamerica	Classic Maya cities flourished in parts of present-day Mexico and Central America. Maya history extends beyond the selected Classic period.	-89.6,17.2,Maya region
+21	Early Ottoman setting	The Ottoman state originated in northwestern Anatolia. Sogut and Bursa provide early geographic context; Constantinople became an Ottoman capital only after 1453.	30.184,40.014,Sogut;29.06,40.19,Bursa
+22	Mughal centers	South Asian political and cultural periods included distinct dynasties and centers. Mughal, Gupta and Mauryan territories were different; this map shows their regional setting.	77.209,28.614,Delhi;78.008,27.176,Agra;74.344,31.55,Lahore
+23	Greek Mediterranean	Greek communities developed around the Aegean and through wider Mediterranean contacts. The locator marks the Aegean setting; it does not present all Greek communities as one empire.	23,38,Aegean world
+24	Abbasid centers	The Abbasid period included important centers at Baghdad and Samarra. Authority changed across this long range; the locator marks Baghdad rather than an unchanging empire.	44.4,33.3,Baghdad
+25	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
+26	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
+27	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
+28	Northern England	The Stockton and Darlington Railway opened in northern England in 1825.	-1.5,54.5,Stockton / Darlington
+29	France and Britain	The public emergence of photography in 1839 involved different processes and experimenters, notably in France and Britain.	2.3,48.9,Paris / France
+30	Science and technology setting	These milestones form part of histories that crossed national borders. The marker identifies a principal location associated with this selected entry, not the only place where the technology or research developed.	0,52,European setting
+31	United States during the Civil War	Lincoln issued the Emancipation Proclamation in Washington. Its legal scope covered areas in rebellion, not every place within the modern United States.	-77,38.9,Washington
+32	United States	Bell’s telephone patent marks one milestone in a wider history of electrical communication.	-71.1,42.4,Boston setting
+33	United States	Edison’s electric-lighting work is associated with Menlo Park, New Jersey. Other inventors also contributed to electric lighting.	-74.3,40.6,Menlo Park
+34	Phoenician coastal cities	Independent coastal cities formed a network of maritime traders, rather than a single bounded country. These Levantine ports existed before the selected first-millennium BCE setting; later western colonies are not shown as if they already existed in 1000 BCE.	35.196,33.271,Tyre;35.373,33.563,Sidon;35.648,34.123,Byblos;35.858,34.856,Arwad
+35	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
+36	Mesopotamia	Sumerian, Babylonian and Assyrian settings belong to different parts and periods of Mesopotamia. Surviving urban remains and written records document their history.	44,33,Mesopotamia
+37	Iran and the ancient Near East	Iranian empires connected territories of the ancient Near East. Persepolis was an Achaemenid royal center; Parthian and Sasanian settings refer to later periods.	52.9,29.9,Persepolis / Iran
+38	Greek Mediterranean	Greek communities developed around the Aegean and through wider Mediterranean contacts. The locator marks the Aegean setting; it does not present all Greek communities as one empire.	23,38,Aegean world
+39	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+40	China	Chinese dynasties ruled changing territories across East Asia. This locator marks the broad Chinese setting rather than identical borders for every dynasty.	108.9,34.3,Central China
+41	Horn of Africa	Aksum’s inland centers connected through Adulis to Red Sea trade. It was an African trading empire with links to the wider ancient world.	38.7,14.1,Aksum
+42	South Asia	South Asian political and cultural periods included distinct dynasties and centers. Mughal, Gupta and Mauryan territories were different; this map shows their regional setting.	78,25,South Asia
+43	South Asia	South Asian political and cultural periods included distinct dynasties and centers. Mughal, Gupta and Mauryan territories were different; this map shows their regional setting.	78,25,South Asia
+44	Akkadian Mesopotamia	Approximate geographic context of Akkadian expansion; markers show places, not precise borders.	44.4,33.3,Mesopotamia;46.1,31.3,Ur;44.4,32.5,Kish
+45	Hittite kingdom and empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	34.62,40.02,Hattusha;38.02,36.83,Carchemish;36.52,34.56,Kadesh
+46	Ghana / Wagadu Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-10.8,15.7,Western Sahel;-8.0,14.0,Upper Niger region
+47	Mali Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-4.5,14.0,Middle Niger region;-3.01,16.77,Timbuktu;-4.56,13.9,Jenne
+48	Songhay Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-0.05,16.27,Gao;-3.01,16.77,Timbuktu;-4.0,14.0,Niger River region
+49	Khmer / Angkor Empire	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	103.86,13.41,Angkor;104.92,11.56,Lower Mekong region
+50	Aztec Triple Alliance	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-99.13,19.43,Tenochtitlan;-98.88,19.51,Texcoco;-99.19,19.46,Tlacopan
+51	Inca imperial expansion	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	-71.97,-13.52,Cuzco;-78.51,-7.16,Cajamarca;-78.5,-0.18,Northern Andes
+52	Tokugawa shogunate	Geographic orientation. Markers identify selected places; coastlines use Natural Earth and are not reconstructed historical borders.	139.69,35.68,Edo;135.77,35.01,Kyoto;135.5,34.69,Osaka
+53	Wright brothers powered flight	Selected geographic context; markers identify places associated with this event, not territorial borders.	-75.67,36.02,Kill Devil Hills
+54	First World War	Selected geographic context; markers identify places associated with this event, not territorial borders.	2.35,48.86,Paris;13.4,52.52,Berlin;28.98,41.01,Istanbul
+55	Second World War	Selected geographic context; markers identify places associated with this event, not territorial borders.	21.01,52.23,Warsaw;13.4,52.52,Berlin;139.69,35.68,Tokyo
+56	United Nations established	Selected geographic context; markers identify places associated with this event, not territorial borders.	-122.42,37.77,San Francisco;-73.97,40.75,United Nations headquarters
+57	Apollo 11 Moon landing	Selected geographic context; markers identify places associated with this event, not territorial borders.	-80.65,28.57,Kennedy Space Center;-95.09,29.55,Johnson Space Center
+58	Web software released freely	Selected geographic context; markers identify places associated with this event, not territorial borders.	6.05,46.23,CERN
+59	COVID-19 characterized as pandemic	Selected geographic context; markers identify places associated with this event, not territorial borders.	6.13,46.23,WHO headquarters in Geneva
+60	September 11 attacks	Selected geographic context; markers identify places associated with this event, not territorial borders.	-74.01,40.71,World Trade Center;-77.06,38.87,Pentagon;-78.9,40.05,Flight 93 Memorial
+61	Global financial crisis intensifies	Selected geographic context; markers identify places associated with this event, not territorial borders.	-74.01,40.71,New York;-0.13,51.51,London
+62	United States Civil Rights Act	Selected geographic context; markers identify places associated with this event, not territorial borders.	-77.04,38.91,Washington DC
+63	Early computer operation	Illustrative early computer hardware.	-75.193,39.952,Philadelphia

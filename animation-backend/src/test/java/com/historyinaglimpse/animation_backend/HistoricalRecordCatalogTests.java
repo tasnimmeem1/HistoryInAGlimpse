@@ -5,9 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class HistoricalRecordCatalogTests {
     @Test
-    void loadsBaseAndTimelineResourceRecordsWithStableIds() {
+    void loadsOnlyTheThreeStoneAgeRecordsWithStableIds() {
         HistoricalRecordCatalog catalog = new HistoricalRecordCatalog();
-        assertTrue(catalog.all().size() >= 80);
+        assertEquals(3, catalog.all().size());
 
         HistoricalRecord stoneAge = catalog.all().stream()
                 .filter(record -> record.title().equals("Stone Age life"))

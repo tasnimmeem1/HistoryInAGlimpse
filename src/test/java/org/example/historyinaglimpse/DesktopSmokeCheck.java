@@ -19,7 +19,7 @@ public final class DesktopSmokeCheck {
                     EraMap.create(event, url -> {});
                     if (!event.source().startsWith("https://")) throw new AssertionError("Missing source");
                 }
-                if (!Soundscapes.forEvent(EventCatalog.EVENTS.get(11)).file().equals("cloud-birds"))
+                if (!Soundscapes.forEvent(EventCatalog.EVENTS.stream().filter(event -> event.title().equals("Stone Age life")).findFirst().orElseThrow()).file().equals("cloud-birds"))
                     throw new AssertionError("Stone Age still uses old sound");
                 Stage stage = new Stage();
                 var app = new HistoryInAGlimpseApplication();
