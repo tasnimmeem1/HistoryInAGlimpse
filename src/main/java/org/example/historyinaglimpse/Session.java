@@ -23,9 +23,9 @@ public final class Session {
     public record Story(Long id, String authorUsername, String authorDisplayName, String title,
                         String content, String tags, String historicalDate, String placeName,
                         Double latitude, Double longitude, boolean hasImage,
-                        String createdAt, String updatedAt) { }
+                        String scope, String createdAt, String updatedAt) { }
     public record StoryRequest(String title, String content, String tags, String historicalDate,
-                               String placeName, Double latitude, Double longitude) { }
+                               String placeName, Double latitude, Double longitude, String scope) { }
     public record ImageUpload(String contentType, byte[] data) { }
 
     private static volatile User user;
@@ -102,15 +102,15 @@ public final class Session {
     }
 
     public static Story createStory(String title, String content, String tags, String date,
-                                    String place, Double latitude, Double longitude) {
+                                    String place, Double latitude, Double longitude, String scope) {
         return ApiClient.post("/api/contributions",
-                new StoryRequest(title, content, tags, date, place, latitude, longitude), Story.class);
+                new StoryRequest(title, content, tags, date, place, latitude, longitude, scope), Story.class);
     }
 
     public static Story updateStory(long id, String title, String content, String tags, String date,
-                                    String place, Double latitude, Double longitude) {
+                                    String place, Double latitude, Double longitude, String scope) {
         return ApiClient.put("/api/contributions/" + id,
-                new StoryRequest(title, content, tags, date, place, latitude, longitude), Story.class);
+                new StoryRequest(title, content, tags, date, place, latitude, longitude, scope), Story.class);
     }
 
     public static void deleteStory(long id) {
@@ -147,6 +147,7 @@ public final class Session {
         String old = token;
         user = null;
         token = null;
+        EventCatalog.syncStories(java.util.List.of());
         if (old != null) CompletableFuture.runAsync(() -> {
             try {
                 ApiClient.post("/api/auth/logout", null, Void.class, old);

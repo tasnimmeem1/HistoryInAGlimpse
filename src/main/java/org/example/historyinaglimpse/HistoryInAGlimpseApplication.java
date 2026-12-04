@@ -115,19 +115,21 @@ public class HistoryInAGlimpseApplication extends Application {
         RecreatedChart.draw(chart, index -> {
             showEvent(EventCatalog.EVENTS.get(index));
         });
+        RecreatedChart.drawTimelineEventCards(chart, index -> showEvent(EventCatalog.EVENTS.get(index)));
     }
 
     private void showEvent(HistoricalEvent event) {
         stopAnimation();
         if (event.title().equals("Newton's Principia") || event.title().equals("Newton’s laws of motion")) {
-            newtonView = new NewtonLawsView(this::showChart);
+            newtonView = new NewtonLawsView(event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(newtonView);
             return;
         }
+
         if (event.title().equals("Watt condenser patent")) {
-            wattView = new WattCondenserView(this::showChart);
+            wattView = new WattCondenserView(event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(wattView);
@@ -135,16 +137,17 @@ public class HistoryInAGlimpseApplication extends Application {
         }
         String modernId = BatchCatalog.id(event);
         if (!modernId.isBlank()) {
-            modernView = new ModernBatchView(modernId, event.title(), this::showChart);
+            modernView = new ModernBatchView(modernId, event.title(), event.date(), event.description(), this::showChart);
             root.setTop(historyActionToolbar(event));
             root.setBottom(null);
             root.setCenter(modernView);
             return;
         }
-        boolean campScene = EventCatalog.EVENTS.indexOf(event) == 11;
-        boolean farmingScene = EventCatalog.EVENTS.indexOf(event) == 13;
+        boolean storyEvent = event.storyId() != null;
+        boolean campScene = !storyEvent && EventCatalog.EVENTS.indexOf(event) == 11;
+        boolean farmingScene = !storyEvent && EventCatalog.EVENTS.indexOf(event) == 13;
         String cloudSceneId = CloudEraCatalog.sceneId(event);
-        boolean animatedScene = campScene || farmingScene || !cloudSceneId.isBlank();
+        boolean animatedScene = !storyEvent && (campScene || farmingScene || !cloudSceneId.isBlank());
 
         Button description = new Button("Description");
         description.setId("description-button");
@@ -187,11 +190,23 @@ public class HistoryInAGlimpseApplication extends Application {
         historyDescription.setStyle("-fx-font-size: 16px; -fx-text-fill: #4e3329;");
         historyDescription.setMaxWidth(Double.MAX_VALUE);
 
-        Hyperlink sourceLink = new Hyperlink("View Historical Source");
-        sourceLink.setWrapText(true);
-        sourceLink.setOnAction(e -> getHostServices().showDocument(event.source()));
-
-        VBox historyContent = new VBox(18, historyTitle, historyDate, separator, overviewTitle, historyDescription, new Separator(), sourceLink);
+        VBox historyContent = new VBox(18, historyTitle, historyDate, separator, overviewTitle);
+        if (storyEvent) {
+            historyContent.getChildren().addAll(
+                    note("By " + (event.storyAuthor() == null ? "Community member" : event.storyAuthor())),
+                    note("Visibility: " + ("GLOBAL".equalsIgnoreCase(event.storyScope()) ? "Global" : "Personal")));
+            if (event.storyTags() != null && !event.storyTags().isBlank())
+                historyContent.getChildren().add(note("Tags: " + event.storyTags()));
+            if (event.placeName() != null && !event.placeName().isBlank())
+                historyContent.getChildren().add(note("Place: " + event.placeName() + coordinateText(event)));
+        }
+        historyContent.getChildren().addAll(historyDescription, new Separator());
+        if (!event.source().isBlank()) {
+            Hyperlink sourceLink = new Hyperlink("View Historical Source");
+            sourceLink.setWrapText(true);
+            sourceLink.setOnAction(e -> getHostServices().showDocument(event.source()));
+            historyContent.getChildren().add(sourceLink);
+        }
 
         historyContent.setPadding(new Insets(25));
         historyContent.setStyle("-fx-background-color: #f4ead3;");
@@ -206,7 +221,25 @@ public class HistoryInAGlimpseApplication extends Application {
 
 
         StackPane picture;
-        if (campScene) {
+        if (storyEvent) {
+            ImageView art = new ImageView();
+            art.setPreserveRatio(true);
+            StackPane storyPicture = new StackPane(art);
+            art.fitWidthProperty().bind(storyPicture.widthProperty().subtract(40));
+            art.fitHeightProperty().bind(storyPicture.heightProperty().subtract(40));
+            storyPicture.setStyle("-fx-background-color: #efdfbb;");
+            if (event.hasImage()) {
+                Session.async(() -> Session.storyImage(event.storyId()),
+                        bytes -> art.setImage(new Image(new java.io.ByteArrayInputStream(bytes))),
+                        error -> art.setAccessibleText("Historical picture unavailable: " + error));
+            } else {
+                Label placeholder = new Label(event.title() + "\n" + event.date());
+                placeholder.setWrapText(true);
+                placeholder.setStyle("-fx-font-size: 22px; -fx-text-fill: #4e3329;");
+                storyPicture.getChildren().add(placeholder);
+            }
+            picture = storyPicture;
+        } else if (campScene) {
             LivingCamp camp = new LivingCamp();
             picture = camp;
             storyAnimation = camp.animation();
@@ -226,6 +259,12 @@ public class HistoryInAGlimpseApplication extends Application {
                 VBox inscription = new VBox(28, name, note(event.date()));
                 inscription.setPadding(new Insets(48));
                 picture = new StackPane(inscription);
+            } else if (!event.illustrationSheet().toLowerCase(java.util.Locale.ROOT).endsWith(".png")) {
+                ImageView art = new ImageView(asset(event.illustrationSheet()));
+                art.setPreserveRatio(true);
+                picture = new StackPane(art);
+                art.fitWidthProperty().bind(picture.widthProperty().subtract(40));
+                art.fitHeightProperty().bind(picture.heightProperty().subtract(40));
             } else {
                 Image atlas = asset(event.illustrationSheet());
                 int index = event.illustrationCell() >= 0 ? event.illustrationCell() : EventCatalog.EVENTS.indexOf(event);
@@ -242,15 +281,16 @@ public class HistoryInAGlimpseApplication extends Application {
             picture.getStyleClass().add("original-chart");
         }
         // Animated stories have one animation view; still stories retain a scene view.
-        Tab sceneTab = new Tab(animatedScene ? "Animation" : "Scene", picture);
+        Tab sceneTab = new Tab(storyEvent ? "Story picture" : animatedScene ? "Animation" : "Scene", picture);
         sceneTab.setClosable(false);
         ScrollPane mapView = new ScrollPane();
         mapView.setFitToWidth(true);
-        Tab mapTab = new Tab("Era map", mapView);
+        Tab mapTab = new Tab(storyEvent ? "Story map" : "Era map", mapView);
         mapTab.setClosable(false);
         mapTab.setOnSelectionChanged(e -> {
             if (mapTab.isSelected() && mapView.getContent() == null)
-                mapView.setContent(EraMap.create(event, url -> getHostServices().showDocument(url)));
+                mapView.setContent(storyEvent ? storyMap(event)
+                        : EraMap.create(event, url -> getHostServices().showDocument(url)));
         });
         TabPane visuals = new TabPane(sceneTab, mapTab);
 
@@ -286,6 +326,23 @@ public class HistoryInAGlimpseApplication extends Application {
         root.setCenter(split);
         root.setBottom(null);
         current.setActive(true);
+    }
+
+    private javafx.scene.Node storyMap(HistoricalEvent event) {
+        if (event.latitude() == null || event.longitude() == null) {
+            Label missing = note("This story does not have a map location.");
+            missing.setPadding(new Insets(24));
+            return new StackPane(missing);
+        }
+        Session.Story story = new Session.Story(event.storyId(), event.storyAuthor(), event.storyAuthor(),
+                event.title(), event.description(), event.storyTags(), event.date(), event.placeName(),
+                event.latitude(), event.longitude(), event.hasImage(), event.storyScope(), null, null);
+        return new StoryMapView(java.util.List.of(story), ignored -> { });
+    }
+
+    private static String coordinateText(HistoricalEvent event) {
+        return event.latitude() == null || event.longitude() == null ? ""
+                : " (" + event.latitude() + ", " + event.longitude() + ")";
     }
 
     /** Actions shared by every historical event detail page. */
@@ -338,7 +395,9 @@ public class HistoryInAGlimpseApplication extends Application {
         Runnable update = () -> {
             entries.getChildren().clear();
             String query = search.getText().toLowerCase(java.util.Locale.ROOT).trim();
-            EventCatalog.EVENTS.stream().filter(TimelineSearch::included).filter(e -> (e.title() + " " + e.date() + " " + e.description()).toLowerCase(java.util.Locale.ROOT).contains(query))
+            EventCatalog.EVENTS.stream().filter(e -> (e.title() + " " + e.date() + " " + e.description()
+                            + " " + e.storyTags() + " " + e.storyAuthor() + " " + e.placeName())
+                            .toLowerCase(java.util.Locale.ROOT).contains(query))
                     .sorted(java.util.Comparator.comparingInt(HistoricalEvent::year)).forEach(event -> {
                         Button entry = button(event.title() + " • " + event.date(), () -> showEvent(event));
                         entry.setWrapText(true);
@@ -385,7 +444,7 @@ public class HistoryInAGlimpseApplication extends Application {
     private void showChart() {
         stopAnimation();
         if (timelineToolbar == null) {
-            timelineToolbar = TimelineSearch.toolbar(chartScroll, chart, this::showEvent);
+            timelineToolbar = TimelineSearch.toolbar(chartScroll, chart, this::showEvent, this::showEventLibrary);
             Button menu = button("← Main menu", navigator::mainMenu);
             menu.setId("main-menu-button");
             timelineToolbar.getChildren().add(0, menu);
@@ -394,8 +453,23 @@ public class HistoryInAGlimpseApplication extends Application {
         root.setTop(timelineToolbar);
         root.setBottom(null);
         root.setCenter(chartScroll);
+        refreshTimelineStories();
         fitChartHeight();
         javafx.application.Platform.runLater(this::fitChartHeight);
+    }
+
+    private void refreshTimelineStories() {
+        Session.async(Session::listStories, stories -> {
+            EventCatalog.syncStories(stories);
+            RecreatedChart.drawTimelineEventCards(chart, index -> showEvent(EventCatalog.EVENTS.get(index)));
+            if (root.getCenter() == chartScroll) fitChartHeight();
+        }, error -> {
+            Alert warning = new Alert(Alert.AlertType.WARNING);
+            warning.setTitle("Timeline stories unavailable");
+            warning.setHeaderText("Could not load your stories into timeline search.");
+            warning.setContentText(error);
+            warning.show();
+        });
     }
 
     /**

@@ -67,6 +67,7 @@ public final class HistoricalRecordCatalog {
                 while ((line = reader.readLine()) != null) {
                     if (line.isBlank()) continue;
                     String[] fields = line.split("\t", -1);
+                    if (fields.length > 8 && "USER_STORY".equals(fields[8])) continue;
                     if (fields.length != expectedFields)
                         throw new IllegalStateException("Invalid historical catalog entry in " + name);
                     output.add(new HistoricalRecord("", fields[0], Integer.parseInt(fields[1]),
