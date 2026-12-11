@@ -75,3 +75,6 @@ Google sign-in is hidden unless the backend is configured. Create a Desktop OAut
 The backend provides account, profile, historical-record, saved-selection, story, and scene-media APIs under `/api`. The desktop client uses `ApiClient` for requests and `Session.async(...)` for background work so the JavaFX window remains responsive.
 
 See `docs/` for artwork credits, map sources, dates, and history-editing guidance.
+
+##YouTube video link
+https://youtu.be/mCqGlCnvI68
